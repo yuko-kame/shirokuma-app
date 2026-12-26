@@ -1,1172 +1,1752 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#eef6fb" />
-  <title>しろくまアプリ（勤務時間記録）</title>
-  <style>
-    :root {
-      --bg: #eef6fb;
-      --card: #ffffff;
-      --ink: #1f2d3d;
-      --muted: #5c7080;
-      --line: #d6e4ee;
-      --accent: #2b7a9b;
-      --accent-dark: #16495f;
-      --accent-soft: #e3f2f8;
-      --danger: #b84a39;
-      --danger-dark: #7d2c20;
-      --danger-soft: #fdece9;
-      --ok: #2e7d5b;
-      --ok-soft: #e6f5ee;
-      --holiday: #9a5b13;
-      --holiday-soft: #fff3e0;
-      --radius: 18px;
-      --shadow: 0 8px 24px rgba(31, 45, 61, 0.08);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
-      line-height: 1.55;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .wrap {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 16px 16px 56px;
-    }
-
-    /* ヘッダー */
-    .app-header {
-      background: var(--card);
-      border: 2px solid #b8d1e2;
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      box-shadow: var(--shadow);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .bear-mini {
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
-      background: var(--accent-soft);
-      border: 2px solid #9cc3d9;
-      display: grid;
-      place-items: center;
-      font-size: 24px;
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-size: 18px;
-      font-weight: 800;
-      margin: 0;
-      letter-spacing: 0.02em;
-    }
-
-    .brand-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin: 2px 0 0;
-    }
-
-    .status-pill {
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 800;
-      white-space: nowrap;
-      border: 2px solid transparent;
-    }
-
-    .status-idle {
-      background: #f1f5f8;
-      color: var(--muted);
-      border-color: #b8c9d6;
-    }
-
-    .status-working {
-      background: var(--ok-soft);
-      color: var(--ok);
-      border-color: #6ab995;
-    }
-
-    /* タブ */
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .tab-btn {
-      background: var(--card);
-      color: var(--muted);
-      border: 2px solid #b8d1e2;
-      border-radius: 14px;
-      padding: 12px 14px;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 3px 0 #c6d9e6;
-      transition: transform 0.08s ease, background 0.15s ease;
-    }
-
-    .tab-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #c6d9e6;
-    }
-
-    .tab-btn[aria-selected="true"] {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: var(--accent-dark);
-      box-shadow: 0 3px 0 var(--accent-dark);
-    }
-
-    .panel {
-      display: none;
-    }
-
-    .panel.is-active {
-      display: block;
-    }
-
-    .card {
-      background: var(--card);
-      border: 2px solid #c3d8e6;
-      border-radius: var(--radius);
-      padding: 18px;
-      box-shadow: var(--shadow);
-      margin-bottom: 14px;
-    }
-
-    /* 大きなしろくまヒーローエリア */
-    .bear-hero {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      background: linear-gradient(180deg, #f3faff 0%, #e7f4fc 100%);
-      border: 2px solid #a8cadf;
-      border-radius: 16px;
-      padding: 14px 16px;
-      margin-bottom: 16px;
-    }
-
-    .bear-hero-svg {
-      width: 124px;
-      height: 124px;
-      flex-shrink: 0;
-      filter: drop-shadow(0 4px 8px rgba(31, 45, 61, 0.12));
-    }
-
-    .bear-speech {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .bear-speech-tag {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--accent-dark);
-      background: #ffffff;
-      border: 1.5px solid #9ec2d8;
-      border-radius: 999px;
-      padding: 2px 10px;
-      margin-bottom: 6px;
-    }
-
-    .bear-msg-text {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--ink);
-      margin: 0;
-    }
-
-    /* 日時・土日祝 */
-    .clock-box {
-      text-align: center;
-      padding-bottom: 14px;
-      border-bottom: 2px dashed #c8dce9;
-      margin-bottom: 16px;
-    }
-
-    .date-line {
-      font-size: 15px;
-      color: var(--muted);
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .day-tag {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 800;
-      border: 1.5px solid transparent;
-    }
-
-    .day-weekday {
-      background: var(--accent-soft);
-      color: var(--accent-dark);
-      border-color: #8ab8d0;
-    }
-
-    .day-weekend {
-      background: var(--holiday-soft);
-      color: var(--holiday);
-      border-color: #dfb074;
-    }
-
-    .time-line {
-      font-size: 40px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      margin: 4px 0 0;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* 境目をくっきりさせた大きな開始／終了ボタン */
-    .action-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-
-    .big-btn {
-      min-height: 100px;
-      border-radius: 18px;
-      font-size: 25px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
-    }
-
-    .big-btn:active:not(:disabled) {
-      transform: translateY(4px);
-    }
-
-    .big-btn:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-      box-shadow: none;
-      transform: none;
-    }
-
-    .btn-start {
-      background: var(--accent);
-      color: #ffffff;
-      border: 3px solid var(--accent-dark);
-      box-shadow: 0 6px 0 var(--accent-dark), 0 10px 18px rgba(22, 73, 95, 0.22);
-    }
-
-    .btn-start:active:not(:disabled) {
-      box-shadow: 0 2px 0 var(--accent-dark);
-    }
-
-    .btn-end {
-      background: var(--danger);
-      color: #ffffff;
-      border: 3px solid var(--danger-dark);
-      box-shadow: 0 6px 0 var(--danger-dark), 0 10px 18px rgba(125, 44, 32, 0.22);
-    }
-
-    .btn-end:active:not(:disabled) {
-      box-shadow: 0 2px 0 var(--danger-dark);
-    }
-
-    .btn-sub {
-      font-size: 12px;
-      font-weight: 700;
-      opacity: 0.95;
-    }
-
-    .active-session-note {
-      margin-top: 14px;
-      font-size: 13px;
-      color: var(--ok);
-      background: var(--ok-soft);
-      border: 2px solid #6ab995;
-      border-radius: 12px;
-      padding: 9px 12px;
-      text-align: center;
-      font-weight: 700;
-    }
-
-    /* 月次集計 */
-    .month-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .month-label {
-      font-size: 18px;
-      font-weight: 800;
-      margin: 0;
-    }
-
-    .month-nav {
-      display: flex;
-      gap: 8px;
-    }
-
-    .mini-btn {
-      background: #f4f8fb;
-      color: var(--ink);
-      border: 2px solid #9dbdd2;
-      border-radius: 11px;
-      padding: 8px 13px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 3px 0 #b8d0e0;
-      transition: transform 0.08s ease;
-    }
-
-    .mini-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #b8d0e0;
-    }
-
-    .mini-btn:hover {
-      background: var(--accent-soft);
-    }
-
-    .mini-btn-accent {
-      background: var(--accent-soft);
-      color: var(--accent-dark);
-      border-color: var(--accent);
-      box-shadow: 0 3px 0 #79aec6;
-    }
-
-    .mini-btn-danger {
-      background: var(--danger-soft);
-      color: var(--danger-dark);
-      border-color: var(--danger);
-      box-shadow: 0 3px 0 #d19389;
-    }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .stat-box {
-      background: #f7fbfe;
-      border: 2px solid #c3d8e6;
-      border-radius: 14px;
-      padding: 12px;
-      text-align: center;
-    }
-
-    .stat-label {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 4px;
-      font-weight: 700;
-    }
-
-    .stat-val {
-      font-size: 18px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .rule-note {
-      font-size: 12px;
-      color: var(--muted);
-      margin: 0 0 14px;
-    }
-
-    /* 記録一覧 */
-    .log-table-wrap {
-      overflow-x: auto;
-      border: 1.5px solid #c8dce9;
-      border-radius: 12px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    th, td {
-      padding: 9px 8px;
-      border-bottom: 1px solid var(--line);
-      text-align: left;
-      white-space: nowrap;
-    }
-
-    th {
-      color: var(--muted);
-      font-weight: 800;
-      background: #eef6fb;
-    }
-
-    .del-btn {
-      background: #fff5f3;
-      color: var(--danger-dark);
-      border: 1.5px solid #d48c81;
-      border-radius: 8px;
-      padding: 4px 9px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .empty-msg {
-      text-align: center;
-      color: var(--muted);
-      padding: 18px 8px;
-      font-size: 13px;
-    }
-
-    .test-box {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: #f8fbfd;
-      border: 2px dashed #9fc0d6;
-    }
-
-    .test-title {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--accent-dark);
-      margin: 0 0 8px;
-    }
-
-    .footer-tools {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .btn-group {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    /* 根拠・ルールタブ */
-    .ref-intro {
-      font-size: 13px;
-      color: var(--muted);
-      margin: 0 0 14px;
-    }
-
-    .group-block {
-      margin-bottom: 18px;
-    }
-
-    .group-block:last-child {
-      margin-bottom: 0;
-    }
-
-    .group-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--accent-dark);
-      background: var(--accent-soft);
-      border-left: 5px solid var(--accent);
-      padding: 8px 12px;
-      border-radius: 0 10px 10px 0;
-      margin: 0 0 10px;
-    }
-
-    .ref-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      gap: 8px;
-    }
-
-    .ref-item {
-      border: 1.5px solid #c6dbe8;
-      border-radius: 12px;
-      padding: 12px 14px;
-      background: #fcfefe;
-    }
-
-    .ref-num {
-      font-weight: 800;
-      color: var(--accent-dark);
-      margin-right: 6px;
-    }
-
-    .ref-name {
-      font-weight: 700;
-      color: var(--ink);
-    }
-
-    .ref-note {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
-    @media (max-width: 560px) {
-      .bear-hero {
-        flex-direction: column;
-        text-align: center;
-      }
-      .bear-hero-svg {
-        width: 140px;
-        height: 140px;
-      }
-      .time-line {
-        font-size: 34px;
-      }
-      .big-btn {
-        min-height: 90px;
-        font-size: 22px;
-      }
-      .summary-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>しろくまアプリ｜勤務時間記録</title>
+<style>
+  :root {
+    --bg: #fdf8f2;
+    --card: #ffffff;
+    --text: #4a3f35;
+    --muted: #8a7b6d;
+    --border: #ecdcc9;
+    --orange: #f4a261;
+    --orange-dark: #e0863e;
+    --orange-light: #fff1e4;
+    --blue: #7ab8d9;
+    --blue-dark: #5496ba;
+    --blue-light: #ebf6fc;
+    --mint: #8ac9a3;
+    --mint-light: #edf8f1;
+    --peach: #f7c6b5;
+    --lavender: #b8a9d9;
+    --danger: #e06d6d;
+    --shadow: 0 4px 14px rgba(120, 90, 60, 0.08);
+    --radius: 18px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .app-container {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 14px 14px 48px;
+  }
+
+  /* ヘッダー */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .header-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--border);
+    background: #fff;
+    flex-shrink: 0;
+  }
+
+  .header-title-wrap {
+    min-width: 0;
+  }
+
+  .app-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .app-subtitle {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    border: 1.5px solid var(--border);
+    background: #f5eee6;
+    color: var(--muted);
+  }
+
+  .status-badge.working {
+    background: var(--orange-light);
+    border-color: var(--orange);
+    color: var(--orange-dark);
+  }
+
+  .status-badge.overtime {
+    background: #fdecec;
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .status-badge.off {
+    background: var(--mint-light);
+    border-color: var(--mint);
+    color: #3f8a5e;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* タブ */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .tab-btn {
+    appearance: none;
+    border: 2px solid var(--border);
+    background: #f7efe6;
+    color: var(--muted);
+    border-radius: 14px;
+    padding: 10px 8px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+
+  .tab-btn.active {
+    background: var(--card);
+    color: var(--text);
+    border-color: var(--orange);
+    box-shadow: var(--shadow);
+  }
+
+  .tab-panel {
+    display: none;
+  }
+
+  .tab-panel.active {
+    display: block;
+  }
+
+  /* カード共通 */
+  .card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    margin: 0 0 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* しろくまメインイラスト＆コメント */
+  .hero-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hero-img-wrap {
+    width: 196px;
+    height: 196px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 4px solid #f3dcc4;
+    background: #fff9f2;
+    box-shadow: 0 4px 12px rgba(150, 110, 70, 0.12);
+    position: relative;
+  }
+
+  .hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .hero-comment-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    background: #fff8f0;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 8px 12px;
+  }
+
+  .sub-mascot-img {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--border);
+    background: #fff;
+    flex-shrink: 0;
+  }
+
+  .comment-text {
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.45;
+  }
+
+  .comment-label {
+    font-size: 0.72rem;
+    color: var(--orange-dark);
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  /* 日時・判定 */
+  .datetime-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #faf4ed;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+
+  .date-display {
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+
+  .clock-display {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .day-badge {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--blue-light);
+    color: var(--blue-dark);
+    border: 1px solid #cce6f4;
+  }
+
+  .day-badge.holiday {
+    background: #fdecec;
+    color: var(--danger);
+    border-color: #f6c8c8;
+  }
+
+  /* 勤務区分・テレワーク選択 */
+  .control-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #faf6f1;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+
+  .pill-btn.active {
+    background: var(--orange-light);
+    border-color: var(--orange);
+    color: var(--orange-dark);
+  }
+
+  .pill-btn.telework-active {
+    background: var(--blue-light);
+    border-color: var(--blue);
+    color: var(--blue-dark);
+  }
+
+  .pill-btn.off-active {
+    background: var(--mint-light);
+    border-color: var(--mint);
+    color: #3f8a5e;
+  }
+
+  .inline-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .input-date,
+  .input-text,
+  .input-number,
+  .input-select {
+    font-family: inherit;
+    font-size: 0.86rem;
+    color: var(--text);
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+  }
+
+  .input-date {
+    width: auto;
+  }
+
+  /* 丸い開始・終了ボタン */
+  .punch-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    margin: 10px 0 6px;
+  }
+
+  .round-btn {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+    position: relative;
+  }
+
+  .round-btn span.sub {
+    font-size: 0.7rem;
+    font-weight: 700;
+    opacity: 0.92;
+  }
+
+  .btn-start {
+    background: linear-gradient(145deg, #f7b377, var(--orange));
+    box-shadow: 0 7px 0 var(--orange-dark), 0 10px 18px rgba(224, 134, 62, 0.28);
+  }
+
+  .btn-start.pressed,
+  .btn-start:active {
+    transform: translateY(5px);
+    box-shadow: 0 2px 0 var(--orange-dark), 0 3px 8px rgba(224, 134, 62, 0.22);
+    background: linear-gradient(145deg, #e89650, var(--orange-dark));
+  }
+
+  .btn-end {
+    background: linear-gradient(145deg, #95c9e6, var(--blue));
+    box-shadow: 0 7px 0 var(--blue-dark), 0 10px 18px rgba(84, 150, 186, 0.28);
+  }
+
+  .btn-end.pressed,
+  .btn-end:active {
+    transform: translateY(5px);
+    box-shadow: 0 2px 0 var(--blue-dark), 0 3px 8px rgba(84, 150, 186, 0.22);
+    background: linear-gradient(145deg, #6baad0, var(--blue-dark));
+  }
+
+  .round-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 rgba(120, 100, 80, 0.25);
+  }
+
+  .punch-hint {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .current-session-box {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--orange-light);
+    border: 1.5px dashed var(--orange);
+    font-size: 0.82rem;
+    text-align: center;
+    display: none;
+  }
+
+  .current-session-box.show {
+    display: block;
+  }
+
+  /* 休日スケジュール設定 */
+  .schedule-box {
+    background: #faf6f1;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-top: 8px;
+  }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .sched-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--mint-light);
+    color: #3f8a5e;
+    border: 1px solid var(--mint);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+
+  .sched-tag button {
+    border: none;
+    background: none;
+    color: #3f8a5e;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+    font-size: 0.9rem;
+    line-height: 1;
+  }
+
+  /* 月次集計 */
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .nav-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #faf4ed;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .month-label {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .summary-box {
+    background: #faf5ef;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .summary-box.total {
+    background: var(--orange-light);
+    border-color: #f3c397;
+  }
+
+  .summary-box.regular {
+    background: var(--blue-light);
+    border-color: #bddff2;
+  }
+
+  .summary-box.overtime {
+    background: #fdeeee;
+    border-color: #f4c2c2;
+  }
+
+  .summary-num {
+    font-size: 1.05rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .summary-cap {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .balance-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--mint-light);
+    border: 1px solid #c5e6d2;
+    font-size: 0.8rem;
+  }
+
+  /* 記録一覧 */
+  .record-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .record-item {
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    background: #fffdf9;
+  }
+
+  .record-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .record-date {
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .mini-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f2ebe3;
+    color: var(--text);
+  }
+
+  .mini-badge.work-tele {
+    background: var(--blue-light);
+    color: var(--blue-dark);
+  }
+
+  .mini-badge.cat-sub-work {
+    background: #fff0e2;
+    color: var(--orange-dark);
+  }
+
+  .mini-badge.cat-sub-off {
+    background: var(--mint-light);
+    color: #3f8a5e;
+  }
+
+  .record-body {
+    font-size: 0.82rem;
+    color: var(--text);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+  }
+
+  .record-note {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    background: #faf5ef;
+    border-radius: 8px;
+    padding: 5px 8px;
+  }
+
+  .record-actions {
+    margin-top: 8px;
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .small-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .small-btn.danger {
+    color: var(--danger);
+    border-color: #f0c2c2;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 20px 10px;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  /* テスト用ボタン群 */
+  .test-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tool-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #faf5ef;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .tool-btn.danger {
+    color: var(--danger);
+    border-color: #f0c2c2;
+    background: #fff7f7;
+  }
+
+  /* 根拠・ルールタブ */
+  .rule-group {
+    margin-bottom: 14px;
+  }
+
+  .rule-group-title {
+    margin: 0 0 8px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--orange-dark);
+    padding-left: 8px;
+    border-left: 4px solid var(--orange);
+  }
+
+  .rule-card {
+    background: #fffdf9;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+
+  .rule-card h4 {
+    margin: 0 0 4px;
+    font-size: 0.88rem;
+    color: var(--text);
+  }
+
+  .rule-card p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  /* モーダル */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(60, 45, 30, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 12px 32px rgba(60, 40, 20, 0.2);
+  }
+
+  .modal h3 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+  }
+
+  .modal-field {
+    margin-bottom: 10px;
+  }
+
+  .modal-field input,
+  .modal-field select {
+    width: 100%;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .btn-primary {
+    appearance: none;
+    border: none;
+    background: var(--orange);
+    color: #fff;
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .btn-secondary {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #faf5ef;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="app-header">
-      <div class="brand">
-        <div class="bear-mini" aria-hidden="true">🐻‍❄️</div>
+<div class="app-container">
+  <!-- ヘッダー -->
+  <header class="app-header">
+    <div class="header-left">
+      <img src="./images/shirokuma_syukkin.jpeg" alt="しろくまアイコン" class="header-icon">
+      <div class="header-title-wrap">
+        <h1 class="app-title">しろくまアプリ</h1>
+        <p class="app-subtitle">勤務時間記録</p>
+      </div>
+    </div>
+    <div id="statusBadge" class="status-badge">
+      <span class="status-dot"></span>
+      <span id="statusBadgeText">待機中</span>
+    </div>
+  </header>
+
+  <!-- タブ -->
+  <nav class="tabs" aria-label="メインタブ">
+    <button type="button" class="tab-btn active" data-tab="record">勤務記録</button>
+    <button type="button" class="tab-btn" data-tab="rules">根拠・ルール</button>
+  </nav>
+
+  <!-- タブ1：勤務記録 -->
+  <section id="tab-record" class="tab-panel active">
+    <!-- イラスト＆コメント -->
+    <div class="card">
+      <div class="hero-area">
+        <div class="hero-img-wrap">
+          <img id="heroMascotImg" src="./images/shirokuma_syukkin.jpeg" alt="しろくまくん" class="hero-img">
+        </div>
+        <div class="hero-comment-row">
+          <img src="./images/shirokuma_startstop.jpeg" alt="応援しろくまくん" class="sub-mascot-img">
+          <div>
+            <div class="comment-label" id="commentTitle">出勤前</div>
+            <div class="comment-text" id="commentText">今日も自分のペースでいこう。開始ボタンで勤務スタートだよ。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 打刻・モード切替 -->
+    <div class="card">
+      <div class="datetime-bar">
         <div>
-          <h1 class="brand-title">しろくまアプリ／勤務時間記録</h1>
-          <p class="brand-sub">個人ログは端末ローカル保存（GitHubには保存しません）</p>
+          <div class="date-display" id="dateDisplay">----年--月--日（-）</div>
+          <span class="day-badge" id="dayTypeBadge">平日</span>
         </div>
-      </div>
-      <div id="statusBadge" class="status-pill status-idle">退勤中</div>
-    </header>
-
-    <nav class="tabs" role="tablist" aria-label="画面切り替え">
-      <button id="tabWork" class="tab-btn" role="tab" aria-selected="true" aria-controls="panelWork">
-        勤務記録
-      </button>
-      <button id="tabRules" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelRules">
-        根拠・ルール
-      </button>
-    </nav>
-
-    <!-- 勤務記録タブ -->
-    <section id="panelWork" class="panel is-active" role="tabpanel" aria-labelledby="tabWork">
-      <div class="card">
-        <div class="bear-hero">
-          <svg class="bear-hero-svg" viewBox="0 0 180 180" role="img" aria-label="しろくまくんのイラスト">
-            <defs>
-              <linearGradient id="bearCoat" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ffffff" />
-                <stop offset="100%" stop-color="#e7f1f7" />
-              </linearGradient>
-            </defs>
-            <!-- 耳 -->
-            <circle cx="48" cy="48" r="21" fill="#f3f8fb" stroke="#355569" stroke-width="4" />
-            <circle cx="48" cy="49" r="10" fill="#d9eaf3" />
-            <circle cx="132" cy="48" r="21" fill="#f3f8fb" stroke="#355569" stroke-width="4" />
-            <circle cx="132" cy="49" r="10" fill="#d9eaf3" />
-            <!-- 体 -->
-            <ellipse cx="90" cy="138" rx="46" ry="34" fill="url(#bearCoat)" stroke="#355569" stroke-width="4" />
-            <!-- マフラー -->
-            <path d="M54 114 Q90 128 126 114 L122 128 Q90 140 58 128 Z" fill="#2b7a9b" stroke="#1d4f66" stroke-width="3" />
-            <rect x="104" y="122" width="14" height="28" rx="6" fill="#2b7a9b" stroke="#1d4f66" stroke-width="3" />
-            <!-- 顔 -->
-            <ellipse cx="90" cy="84" rx="52" ry="44" fill="url(#bearCoat)" stroke="#355569" stroke-width="4" />
-            <!-- ほっぺ -->
-            <ellipse cx="56" cy="95" rx="9" ry="5.5" fill="#f6c7c3" opacity="0.85" />
-            <ellipse cx="124" cy="95" rx="9" ry="5.5" fill="#f6c7c3" opacity="0.85" />
-            <!-- 目 -->
-            <circle cx="69" cy="80" r="6.5" fill="#1f2d3d" />
-            <circle cx="67" cy="77.5" r="2.2" fill="#ffffff" />
-            <circle cx="111" cy="80" r="6.5" fill="#1f2d3d" />
-            <circle cx="109" cy="77.5" r="2.2" fill="#ffffff" />
-            <!-- 鼻・口 -->
-            <ellipse cx="90" cy="92" rx="10" ry="7" fill="#2c3e50" />
-            <path d="M77 102 Q83.5 110 90 101 Q96.5 110 103 102" fill="none" stroke="#2c3e50" stroke-width="3.5" stroke-linecap="round" />
-            <!-- 手 -->
-            <ellipse cx="44" cy="132" rx="13" ry="10" fill="#ffffff" stroke="#355569" stroke-width="3.5" />
-            <ellipse cx="136" cy="132" rx="13" ry="10" fill="#ffffff" stroke="#355569" stroke-width="3.5" />
-          </svg>
-          <div class="bear-speech">
-            <span class="bear-speech-tag">しろくまくん</span>
-            <p id="bearMessage" class="bear-msg-text">
-              おつかれさま。今日も無理のないペースでいこうね。
-            </p>
-          </div>
-        </div>
-
-        <div class="clock-box">
-          <div class="date-line">
-            <span id="currentDate">----年--月--日（-）</span>
-            <span id="dayKindTag" class="day-tag day-weekday">平日</span>
-          </div>
-          <div id="currentTime" class="time-line">--:--:--</div>
-        </div>
-
-        <div class="action-grid">
-          <button id="btnStart" class="big-btn btn-start" type="button">
-            <span>開始</span>
-            <span class="btn-sub">出勤を記録</span>
-          </button>
-          <button id="btnEnd" class="big-btn btn-end" type="button" disabled>
-            <span>終了</span>
-            <span class="btn-sub">退勤を記録</span>
-          </button>
-        </div>
-
-        <div id="activeSessionNote" class="active-session-note" style="display: none;"></div>
+        <div class="clock-display" id="clockDisplay">00:00:00</div>
       </div>
 
-      <div class="card">
-        <div class="month-bar">
-          <h2 id="monthTitle" class="month-label">----年--月</h2>
-          <div class="month-nav">
-            <button id="prevMonthBtn" class="mini-btn" type="button">前月</button>
-            <button id="nextMonthBtn" class="mini-btn" type="button">翌月</button>
+      <div class="control-grid">
+        <div>
+          <span class="field-label">勤務形態</span>
+          <div class="pill-group">
+            <button type="button" class="pill-btn active" data-workstyle="office">出社</button>
+            <button type="button" class="pill-btn" data-workstyle="telework">テレワーク</button>
           </div>
         </div>
 
-        <div class="summary-grid">
-          <div class="stat-box">
-            <div class="stat-label">合計勤務時間</div>
-            <div id="sumTotal" class="stat-val">0時間00分</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">うち定時内</div>
-            <div id="sumRegular" class="stat-val">0時間00分</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">うち残業時間</div>
-            <div id="sumOvertime" class="stat-val">0時間00分</div>
+        <div>
+          <span class="field-label">振替区分</span>
+          <div class="pill-group">
+            <button type="button" class="pill-btn active" data-category="normal">通常勤務</button>
+            <button type="button" class="pill-btn" data-category="sub_work">振替出勤</button>
+            <button type="button" class="pill-btn" data-category="sub_off">振替休日</button>
           </div>
         </div>
-        <p class="rule-note">
-          ※定時目安：平日 8:30〜17:15（土日祝は全時間を残業枠として参考集計／休憩ボタンは未実装）
-        </p>
 
-        <div class="log-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>日付</th>
-                <th>開始</th>
-                <th>終了</th>
-                <th>合計</th>
-                <th>定時内</th>
-                <th>残業</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody id="logTbody"></tbody>
-          </table>
-        </div>
-
-        <div class="test-box">
-          <p class="test-title">ダミー時間テスト用（本番前に消去できます）</p>
-          <div class="footer-tools">
-            <div class="btn-group">
-              <button id="seedTestBtn" class="mini-btn mini-btn-accent" type="button">テストデータ投入</button>
-              <button id="clearTestBtn" class="mini-btn" type="button">テストデータ消去</button>
-              <button id="clearAllBtn" class="mini-btn mini-btn-danger" type="button">全データ削除</button>
-            </div>
-            <span id="storageInfo">保存件数：0件</span>
+        <div id="linkDateWrap" style="display:none;">
+          <label class="field-label" id="linkDateLabel" for="linkDateInput">振替元／振替先の日付</label>
+          <div class="inline-row">
+            <input type="date" id="linkDateInput" class="input-date">
+            <button type="button" id="registerSubOffBtn" class="small-btn" style="display:none;">振替休日として記録</button>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- 根拠・ルールタブ -->
-    <section id="panelRules" class="panel" role="tabpanel" aria-labelledby="tabRules">
-      <div class="card">
-        <h2 class="month-label" style="margin-bottom: 6px;">勤務時間・ルールの法的根拠</h2>
-        <p class="ref-intro">
-          GitHub上の静的データとして管理している参照一覧です。実務上の適用や最新改正は各省庁・人事院の原文をご確認ください。
-        </p>
-        <div id="rulesContainer"></div>
+      <div class="punch-buttons">
+        <button type="button" id="startBtn" class="round-btn btn-start">
+          <span>開始</span>
+          <span class="sub">START</span>
+        </button>
+        <button type="button" id="endBtn" class="round-btn btn-end" disabled>
+          <span>終了</span>
+          <span class="sub">STOP</span>
+        </button>
       </div>
-    </section>
+
+      <div id="currentSessionBox" class="current-session-box"></div>
+      <div class="punch-hint">昼休み（12:00〜13:00）の重複分は自動控除されます（あとで手動修正OK）</div>
+
+      <!-- お休みスケジュール登録（完全オフ自動切替用） -->
+      <div class="schedule-box">
+        <span class="field-label">予定しているお休み日（登録日は完全オフのイラストに自動切替）</span>
+        <div class="inline-row">
+          <input type="date" id="schedOffDateInput" class="input-date">
+          <button type="button" id="addSchedOffBtn" class="small-btn">お休み登録</button>
+        </div>
+        <div id="schedOffList" class="tag-list"></div>
+      </div>
+    </div>
+
+    <!-- 月次集計 -->
+    <div class="card">
+      <div class="month-nav">
+        <button type="button" id="prevMonthBtn" class="nav-btn">◀ 前月</button>
+        <div class="month-label" id="monthLabel">2026年12月</div>
+        <button type="button" id="nextMonthBtn" class="nav-btn">翌月 ▶</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-box total">
+          <div class="summary-num" id="sumTotal">0:00</div>
+          <div class="summary-cap">合計勤務時間</div>
+        </div>
+        <div class="summary-box regular">
+          <div class="summary-num" id="sumRegular">0:00</div>
+          <div class="summary-cap">うち定時内</div>
+        </div>
+        <div class="summary-box overtime">
+          <div class="summary-num" id="sumOvertime">0:00</div>
+          <div class="summary-cap">うち残業時間</div>
+        </div>
+      </div>
+
+      <div class="balance-bar">
+        <span>定時基準：平日 8:30〜17:15</span>
+        <strong id="subBalanceText">振替バランス：出勤 0日 / 休日 0日（差 0日）</strong>
+      </div>
+    </div>
+
+    <!-- 記録一覧 -->
+    <div class="card">
+      <h2 class="card-title">
+        <span>記録一覧</span>
+        <span id="recordCountLabel" style="font-size:0.78rem; color:var(--muted);">0件</span>
+      </h2>
+      <div id="recordList" class="record-list"></div>
+    </div>
+
+    <!-- テスト用機能 -->
+    <div class="card">
+      <h2 class="card-title">テスト用ツール（端末ローカル保存）</h2>
+      <div class="test-tools">
+        <button type="button" id="seedTestBtn" class="tool-btn">テストデータ投入</button>
+        <button type="button" id="clearTestBtn" class="tool-btn">テストデータ消去</button>
+        <button type="button" id="clearAllBtn" class="tool-btn danger">全データ削除</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- タブ2：根拠・ルール -->
+  <section id="tab-rules" class="tab-panel">
+    <div class="card">
+      <h2 class="card-title">勤務時間・振替の根拠・ルール一覧</h2>
+
+      <div class="rule-group">
+        <h3 class="rule-group-title">[1 法律]</h3>
+        <div class="rule-card">
+          <h4>① 国家公務員法（昭和22年法律第120号・特に第28条）</h4>
+          <p>給与、勤務時間その他勤務条件に関する基礎事項は法律で定めること（情勢適応の原則等を含む）を規定した基本法です。</p>
+        </div>
+        <div class="rule-card">
+          <h4>② 一般職の職員の勤務時間、休暇等に関する法律（平成6年法律第33号／勤務時間法）</h4>
+          <p>一般職国家公務員の1週間あたりの勤務時間、週休日、休憩時間、超過勤務、休日の代休日など勤務条件の枠組みを定めた法律です。</p>
+        </div>
+      </div>
+
+      <div class="rule-group">
+        <h3 class="rule-group-title">[2 人事院規則]</h3>
+        <div class="rule-card">
+          <h4>③ 人事院規則15-14（職員の勤務時間、休日及び休暇）</h4>
+          <p>勤務時間の割振り、休憩時間、週休日の振替・4時間の勤務時間の割振り変更、代休日の指定や休暇の具体的な基準を定めています。</p>
+        </div>
+        <div class="rule-card">
+          <h4>④ 人事院規則15-15（非常勤職員の勤務時間及び休暇）</h4>
+          <p>非常勤職員の勤務時間や休暇に関する特例・基準を定めた規則です。</p>
+        </div>
+      </div>
+
+      <div class="rule-group">
+        <h3 class="rule-group-title">[3 人事院通知・運用関係]</h3>
+        <div class="rule-card">
+          <h4>⑤ 職職―328</h4>
+          <p>勤務時間、休日及び休暇に関する運用指針を定めた通知です。</p>
+        </div>
+        <div class="rule-card">
+          <h4>⑥ 職職―78</h4>
+          <p>勤務時間の割振り・超過勤務等の運用に関する通知です。</p>
+        </div>
+        <div class="rule-card">
+          <h4>⑦ 職職―246</h4>
+          <p>テレワークや柔軟な働き方、勤務時間管理等の運用に関係する通知です。</p>
+        </div>
+        <div class="rule-card">
+          <h4>⑧ 職職―22</h4>
+          <p>週休日の振替や代休日等の取扱い運用に関する通知です。</p>
+        </div>
+        <div class="rule-card">
+          <h4>⑨ 職職―260</h4>
+          <p>勤務時間・休暇等の適正な管理・運用に関する通知です。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 記録編集モーダル -->
+<div id="editModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+  <div class="modal">
+    <h3 id="editModalTitle">記録の編集</h3>
+    <input type="hidden" id="editRecordId">
+
+    <div class="modal-field">
+      <label class="field-label" for="editBreakMinutes">休憩時間（分）</label>
+      <input type="number" id="editBreakMinutes" class="input-number" min="0" step="1">
+    </div>
+
+    <div class="modal-field">
+      <label class="field-label" for="editWorkstyle">勤務形態</label>
+      <select id="editWorkstyle" class="input-select">
+        <option value="office">出社</option>
+        <option value="telework">テレワーク</option>
+      </select>
+    </div>
+
+    <div class="modal-field">
+      <label class="field-label" for="editCategory">振替区分</label>
+      <select id="editCategory" class="input-select">
+        <option value="normal">通常勤務</option>
+        <option value="sub_work">振替出勤</option>
+        <option value="sub_off">振替休日</option>
+      </select>
+    </div>
+
+    <div class="modal-field">
+      <label class="field-label" for="editLinkDate">振替元／振替先の日付</label>
+      <input type="date" id="editLinkDate" class="input-date">
+    </div>
+
+    <div class="modal-field">
+      <label class="field-label" for="editMemo">メモ</label>
+      <input type="text" id="editMemo" class="input-text" placeholder="任意でメモを入力">
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" id="cancelEditBtn" class="btn-secondary">キャンセル</button>
+      <button type="button" id="saveEditBtn" class="btn-primary">保存する</button>
+    </div>
   </div>
+</div>
 
-  <script>
-    (function () {
-      const STORAGE_KEY = "shirokuma_work_logs_v1";
+<script>
+(function () {
+  const STORAGE_KEYS = {
+    RECORDS: "shirokuma_records_v2",
+    ACTIVE: "shirokuma_active_session_v2",
+    SCHED_OFF: "shirokuma_scheduled_off_days_v2"
+  };
 
-      // 日本の祝日（2025〜2027の代表日）
-      const HOLIDAYS = new Set([
-        "2025-01-01", "2025-01-13", "2025-02-11", "2025-02-23", "2025-02-24",
-        "2025-03-20", "2025-04-29", "2025-05-03", "2025-05-04", "2025-05-05", "2025-05-06",
-        "2025-07-21", "2025-08-11", "2025-09-15", "2025-09-23", "2025-10-13",
-        "2025-11-03", "2025-11-23", "2025-11-24",
-        "2026-01-01", "2026-01-12", "2026-02-11", "2026-02-23", "2026-03-20",
-        "2026-04-29", "2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06",
-        "2026-07-20", "2026-08-11", "2026-09-21", "2026-09-22", "2026-09-23",
-        "2026-10-12", "2026-11-03", "2026-11-23",
-        "2027-01-01", "2027-01-11", "2027-02-11", "2027-02-23", "2027-03-21", "2027-03-22",
-        "2027-04-29", "2027-05-03", "2027-05-04", "2027-05-05",
-        "2027-07-19", "2027-08-11", "2027-09-20", "2027-09-23", "2027-10-11",
-        "2027-11-03", "2027-11-23"
-      ]);
+  // 画像パス定義（images/ 配下をすべて実ファイル名に一致）
+  const IMAGES = {
+    shukkin: "./images/shirokuma_syukkin.jpeg",
+    kinmuchu: "./images/shirokuma_kinmuchu.jpeg",
+    telework: "./images/shirokuma_telework.jpeg",
+    kyuzitsushukkin: "./images/shirokuma_kyuzitsushukkin.jpeg",
+    zangyo: "./images/shirokuma_zangyo.jpeg",
+    oyasuminohi: "./images/shirokuma_oyasuminohi.jpeg",
+    startstop: "./images/shirokuma_startstop.jpeg",
+    tokei: "./images/shirokuma-tokei.jpeg"
+  };
 
-      // 根拠・ルール（①〜⑨の3グループ・静的データ）
-      const LEGAL_GROUPS = [
-        {
-          id: "law",
-          title: "1 法律",
-          items: [
-            {
-              num: "①",
-              name: "国家公務員法（昭和22年法律第120号）— 特に第28条（情勢適応の原則）",
-              note: "給与・勤務時間その他の勤務条件を社会一般の情勢に適応させる基本原則。"
-            },
-            {
-              num: "②",
-              name: "一般職の職員の勤務時間、休暇等に関する法律（平成6年法律第33号／勤務時間法）",
-              note: "正規の勤務時間、週休日、休日、休暇および超過勤務の基本枠組み。"
-            }
-          ]
-        },
-        {
-          id: "rules",
-          title: "2 人事院規則",
-          items: [
-            {
-              num: "③",
-              name: "人事院規則15-14（職員の勤務時間、休日及び休暇）",
-              note: "勤務時間の割り振り、休憩時間、超過勤務命令等の具体的基準。"
-            },
-            {
-              num: "④",
-              name: "人事院規則15-15（非常勤職員の勤務時間及び休暇）",
-              note: "非常勤職員の場合に確認。"
-            }
-          ]
-        },
-        {
-          id: "notices",
-          title: "3 人事院通知・運用関係",
-          items: [
-            {
-              num: "⑤",
-              name: "職員の勤務時間、休日及び休暇の運用について（平成6年7月27日 職職―328）",
-              note: "勤務時間法および規則15-14の解釈・運用通知。"
-            },
-            {
-              num: "⑥",
-              name: "勤務間のインターバル確保について（令和6年 職職―78）",
-              note: "終業から次の始業までの休息時間確保に関する運用。"
-            },
-            {
-              num: "⑦",
-              name: "休憩時間の運用について（平成30年 職職―246）",
-              note: "休憩時間の付与・利用に関する運用基準。"
-            },
-            {
-              num: "⑧",
-              name: "超過勤務を命ずるに当たっての留意点について（平成31年 職職―22）",
-              note: "業務量管理や健康配慮など超過勤務命令時の留意事項。"
-            },
-            {
-              num: "⑨",
-              name: "特別の形態によって勤務する必要のある職員の休憩時間及び休息時間の特例について（平成30年 職職―260）",
-              note: "交代制・特殊勤務等における休憩・休息の特例運用。"
-            }
-          ]
-        }
-      ];
+  // 日本の主要祝日（2025〜2027）
+  const HOLIDAYS = new Set([
+    "2025-01-01","2025-01-13","2025-02-11","2025-02-23","2025-02-24","2025-03-20",
+    "2025-04-29","2025-05-03","2025-05-04","2025-05-05","2025-05-06","2025-07-21",
+    "2025-08-11","2025-09-15","2025-09-23","2025-10-13","2025-11-03","2025-11-23","2025-11-24",
+    "2026-01-01","2026-01-12","2026-02-11","2026-02-23","2026-03-20","2026-04-29",
+    "2026-05-03","2026-05-04","2026-05-05","2026-05-06","2026-07-20","2026-08-11",
+    "2026-09-21","2026-09-22","2026-09-23","2026-10-12","2026-11-03","2026-11-23",
+    "2027-01-01","2027-01-11","2027-02-11","2027-02-23","2027-03-21","2027-03-22",
+    "2027-04-29","2027-05-03","2027-05-04","2027-05-05","2027-07-19","2027-08-11",
+    "2027-09-20","2027-09-23","2027-10-11","2027-11-03","2027-11-23"
+  ]);
 
-      // 要素参照
-      const statusBadge = document.getElementById("statusBadge");
-      const tabWork = document.getElementById("tabWork");
-      const tabRules = document.getElementById("tabRules");
-      const panelWork = document.getElementById("panelWork");
-      const panelRules = document.getElementById("panelRules");
-      const currentDateEl = document.getElementById("currentDate");
-      const dayKindTagEl = document.getElementById("dayKindTag");
-      const currentTimeEl = document.getElementById("currentTime");
-      const bearMessageEl = document.getElementById("bearMessage");
-      const btnStart = document.getElementById("btnStart");
-      const btnEnd = document.getElementById("btnEnd");
-      const activeSessionNote = document.getElementById("activeSessionNote");
-      const monthTitleEl = document.getElementById("monthTitle");
-      const prevMonthBtn = document.getElementById("prevMonthBtn");
-      const nextMonthBtn = document.getElementById("nextMonthBtn");
-      const sumTotalEl = document.getElementById("sumTotal");
-      const sumRegularEl = document.getElementById("sumRegular");
-      const sumOvertimeEl = document.getElementById("sumOvertime");
-      const logTbodyEl = document.getElementById("logTbody");
-      const storageInfoEl = document.getElementById("storageInfo");
-      const seedTestBtn = document.getElementById("seedTestBtn");
-      const clearTestBtn = document.getElementById("clearTestBtn");
-      const clearAllBtn = document.getElementById("clearAllBtn");
-      const rulesContainerEl = document.getElementById("rulesContainer");
+  let records = loadJson(STORAGE_KEYS.RECORDS, []);
+  let activeSession = loadJson(STORAGE_KEYS.ACTIVE, null);
+  let scheduledOffDays = loadJson(STORAGE_KEYS.SCHED_OFF, []);
 
-      let state = loadState();
-      const nowInit = new Date();
-      let viewYear = nowInit.getFullYear();
-      let viewMonth = nowInit.getMonth();
+  let selectedWorkstyle = "office"; // office | telework
+  let selectedCategory = "normal";  // normal | sub_work | sub_off
 
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return { activeStart: null, logs: [] };
-          const parsed = JSON.parse(raw);
-          return {
-            activeStart: parsed.activeStart || null,
-            logs: Array.isArray(parsed.logs) ? parsed.logs : []
-          };
-        } catch (e) {
-          return { activeStart: null, logs: [] };
-        }
+  const nowInit = new Date();
+  let viewYear = nowInit.getFullYear();
+  let viewMonth = nowInit.getMonth(); // 0-11
+
+  // 要素参照
+  const el = {
+    statusBadge: document.getElementById("statusBadge"),
+    statusBadgeText: document.getElementById("statusBadgeText"),
+    heroMascotImg: document.getElementById("heroMascotImg"),
+    commentTitle: document.getElementById("commentTitle"),
+    commentText: document.getElementById("commentText"),
+    dateDisplay: document.getElementById("dateDisplay"),
+    dayTypeBadge: document.getElementById("dayTypeBadge"),
+    clockDisplay: document.getElementById("clockDisplay"),
+    linkDateWrap: document.getElementById("linkDateWrap"),
+    linkDateLabel: document.getElementById("linkDateLabel"),
+    linkDateInput: document.getElementById("linkDateInput"),
+    registerSubOffBtn: document.getElementById("registerSubOffBtn"),
+    startBtn: document.getElementById("startBtn"),
+    endBtn: document.getElementById("endBtn"),
+    currentSessionBox: document.getElementById("currentSessionBox"),
+    schedOffDateInput: document.getElementById("schedOffDateInput"),
+    addSchedOffBtn: document.getElementById("addSchedOffBtn"),
+    schedOffList: document.getElementById("schedOffList"),
+    prevMonthBtn: document.getElementById("prevMonthBtn"),
+    nextMonthBtn: document.getElementById("nextMonthBtn"),
+    monthLabel: document.getElementById("monthLabel"),
+    sumTotal: document.getElementById("sumTotal"),
+    sumRegular: document.getElementById("sumRegular"),
+    sumOvertime: document.getElementById("sumOvertime"),
+    subBalanceText: document.getElementById("subBalanceText"),
+    recordCountLabel: document.getElementById("recordCountLabel"),
+    recordList: document.getElementById("recordList"),
+    seedTestBtn: document.getElementById("seedTestBtn"),
+    clearTestBtn: document.getElementById("clearTestBtn"),
+    clearAllBtn: document.getElementById("clearAllBtn"),
+    editModalBackdrop: document.getElementById("editModalBackdrop"),
+    editRecordId: document.getElementById("editRecordId"),
+    editBreakMinutes: document.getElementById("editBreakMinutes"),
+    editWorkstyle: document.getElementById("editWorkstyle"),
+    editCategory: document.getElementById("editCategory"),
+    editLinkDate: document.getElementById("editLinkDate"),
+    editMemo: document.getElementById("editMemo"),
+    cancelEditBtn: document.getElementById("cancelEditBtn"),
+    saveEditBtn: document.getElementById("saveEditBtn")
+  };
+
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
+    if (activeSession) {
+      localStorage.setItem(STORAGE_KEYS.ACTIVE, JSON.stringify(activeSession));
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE);
+    }
+    localStorage.setItem(STORAGE_KEYS.SCHED_OFF, JSON.stringify(scheduledOffDays));
+  }
+
+  function pad(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function toDateKey(d) {
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function toTimeStr(d) {
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function isWeekendOrHoliday(dateKey) {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    const dow = dt.getDay();
+    return dow === 0 || dow === 6 || HOLIDAYS.has(dateKey);
+  }
+
+  function isScheduledOff(dateKey) {
+    return scheduledOffDays.includes(dateKey);
+  }
+
+  function hasConfirmedSubOff(dateKey) {
+    return records.some(r => r.date === dateKey && r.category === "sub_off");
+  }
+
+  function formatMinutes(min) {
+    const m = Math.max(0, Math.round(min));
+    const h = Math.floor(m / 60);
+    const mm = m % 60;
+    return `${h}:${pad(mm)}`;
+  }
+
+  // 12:00〜13:00 の重複分を自動計算（分）
+  function calcLunchOverlapMinutes(startMs, endMs) {
+    if (endMs <= startMs) return 0;
+    const startDate = new Date(startMs);
+    const lunchStart = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate(), 12, 0, 0, 0).getTime();
+    const lunchEnd = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate(), 13, 0, 0, 0).getTime();
+    const overlap = Math.min(endMs, lunchEnd) - Math.max(startMs, lunchStart);
+    return overlap > 0 ? Math.round(overlap / 60000) : 0;
+  }
+
+  // 定時内・残業時間の計算（平日 8:30〜17:15、最大7時間45分=465分）
+  function calcWorkBreakdown(rec) {
+    if (rec.category === "sub_off" || !rec.startMs || !rec.endMs) {
+      return { totalMin: 0, regularMin: 0, overtimeMin: 0 };
+    }
+    const grossMin = Math.max(0, Math.round((rec.endMs - rec.startMs) / 60000));
+    const breakMin = Math.max(0, Number(rec.breakMinutes) || 0);
+    const totalMin = Math.max(0, grossMin - breakMin);
+
+    if (isWeekendOrHoliday(rec.date) || rec.category === "sub_work") {
+      return { totalMin, regularMin: 0, overtimeMin: totalMin };
+    }
+    const regularCap = 465; // 8:30〜17:15（昼休憩60分除く）= 7時間45分
+    const regularMin = Math.min(totalMin, regularCap);
+    const overtimeMin = Math.max(0, totalMin - regularCap);
+    return { totalMin, regularMin, overtimeMin };
+  }
+
+  function isOvertime2Hours(nowMs) {
+    if (!activeSession) return false;
+    const startDate = new Date(activeSession.startMs);
+    const dateKey = toDateKey(startDate);
+    if (isWeekendOrHoliday(dateKey) || activeSession.category === "sub_work") {
+      const elapsedMin = (nowMs - activeSession.startMs) / 60000 - calcLunchOverlapMinutes(activeSession.startMs, nowMs);
+      return elapsedMin >= 120;
+    }
+    const teijiEnd = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate(), 17, 15, 0, 0).getTime();
+    return nowMs >= teijiEnd + 120 * 60000;
+  }
+
+  // しろくまくんイラスト・ステータス自動判定
+  function updateHeroAndStatus() {
+    const now = new Date();
+    const todayKey = toDateKey(now);
+    const weekendOrHol = isWeekendOrHoliday(todayKey);
+    const schedOff = isScheduledOff(todayKey);
+    const subOffToday = hasConfirmedSubOff(todayKey);
+
+    let imgSrc = IMAGES.shukkin;
+    let badgeText = "待機中";
+    let badgeClass = "status-badge";
+    let cTitle = "出勤前";
+    let cText = "今日も自分のペースでいこう。開始ボタンで勤務スタートだよ。";
+
+    if (activeSession) {
+      const activeWorkstyle = activeSession.workstyle || "office";
+      const activeCat = activeSession.category || "normal";
+      const isHolWork = isWeekendOrHoliday(toDateKey(new Date(activeSession.startMs))) || activeCat === "sub_work";
+      const ot2h = isOvertime2Hours(now.getTime());
+
+      if (ot2h) {
+        imgSrc = IMAGES.zangyo;
+        badgeText = "残業2h超";
+        badgeClass = "status-badge overtime";
+        cTitle = "ひと息いれよう";
+        cText = "残業が2時間をこえたよ。自販機でコーヒーでも飲んでリフレッシュしようね。";
+      } else if (isHolWork) {
+        imgSrc = IMAGES.kyuzitsushukkin;
+        badgeText = activeCat === "sub_work" ? "振替出勤中" : "休日出勤中";
+        badgeClass = "status-badge working";
+        cTitle = activeCat === "sub_work" ? "振替出勤中" : "休日出勤中";
+        cText = "お休みの日におつかれさま！終わったらゆっくり休もうね。";
+      } else if (activeWorkstyle === "telework") {
+        imgSrc = IMAGES.telework;
+        badgeText = "テレワーク中";
+        badgeClass = "status-badge working";
+        cTitle = "テレワーク中";
+        cText = "おうちからおしごと中。ときどき背伸びして深呼吸しようね。";
+      } else {
+        imgSrc = IMAGES.kinmuchu;
+        badgeText = "勤務中";
+        badgeClass = "status-badge working";
+        cTitle = "勤務中";
+        cText = "順調に進んでるよ。12:00〜13:00の休憩は自動で引くからね。";
       }
-
-      function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } else {
+      if (subOffToday || schedOff || selectedCategory === "sub_off" || weekendOrHol) {
+        imgSrc = IMAGES.oyasuminohi;
+        badgeText = subOffToday ? "振替休日" : schedOff ? "予定休日" : "お休み";
+        badgeClass = "status-badge off";
+        cTitle = "完全オフの日";
+        cText = "今日はお休み！ベース弾いたりダーツしたり、ゆっくり楽しんでね。";
+      } else {
+        imgSrc = IMAGES.shukkin;
+        badgeText = "待機中";
+        badgeClass = "status-badge";
+        cTitle = "出勤前";
+        cText = "おはよう！今日も自分のペースでいこう。開始ボタンで勤務スタートだよ。";
       }
+    }
 
-      function pad2(n) {
-        return String(n).padStart(2, "0");
+    el.heroMascotImg.src = imgSrc;
+    el.statusBadge.className = badgeClass;
+    el.statusBadgeText.textContent = badgeText;
+    el.commentTitle.textContent = cTitle;
+    el.commentText.textContent = cText;
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const wdays = ["日", "月", "火", "水", "木", "金", "土"];
+    const dateKey = toDateKey(now);
+    el.dateDisplay.textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日（${wdays[now.getDay()]}）`;
+    el.clockDisplay.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+    if (isWeekendOrHoliday(dateKey)) {
+      el.dayTypeBadge.textContent = HOLIDAYS.has(dateKey) ? "祝日" : "土日";
+      el.dayTypeBadge.className = "day-badge holiday";
+    } else {
+      el.dayTypeBadge.textContent = "平日";
+      el.dayTypeBadge.className = "day-badge";
+    }
+
+    updateHeroAndStatus();
+    renderActiveSessionBox();
+  }
+
+  function renderActiveSessionBox() {
+    if (!activeSession) {
+      el.startBtn.disabled = (selectedCategory === "sub_off");
+      el.startBtn.classList.remove("pressed");
+      el.endBtn.disabled = true;
+      el.endBtn.classList.remove("pressed");
+      el.currentSessionBox.classList.remove("show");
+      return;
+    }
+    el.startBtn.disabled = true;
+    el.startBtn.classList.add("pressed");
+    el.endBtn.disabled = false;
+    el.endBtn.classList.remove("pressed");
+
+    const st = new Date(activeSession.startMs);
+    const now = new Date();
+    const lunchMin = calcLunchOverlapMinutes(activeSession.startMs, now.getTime());
+    const elapsedMin = Math.max(0, Math.round((now.getTime() - activeSession.startMs) / 60000) - lunchMin);
+    const wsLabel = activeSession.workstyle === "telework" ? "テレワーク" : "出社";
+    const catLabel = activeSession.category === "sub_work" ? "振替出勤" : "通常勤務";
+
+    el.currentSessionBox.innerHTML =
+      `<strong>${wsLabel}・${catLabel}</strong>で記録中｜開始 ${toTimeStr(st)}（自動控除休憩 ${lunchMin}分／現在 ${formatMinutes(elapsedMin)}）`;
+    el.currentSessionBox.classList.add("show");
+  }
+
+  function renderControls() {
+    document.querySelectorAll("[data-workstyle]").forEach(btn => {
+      const ws = btn.dataset.workstyle;
+      btn.classList.remove("active", "telework-active");
+      if (ws === selectedWorkstyle) {
+        btn.classList.add(ws === "telework" ? "telework-active" : "active");
       }
+    });
 
-      function toDateKey(d) {
-        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    document.querySelectorAll("[data-category]").forEach(btn => {
+      const cat = btn.dataset.category;
+      btn.classList.remove("active", "off-active");
+      if (cat === selectedCategory) {
+        btn.classList.add(cat === "sub_off" ? "off-active" : "active");
       }
+    });
 
-      function formatHM(ms) {
-        const totalMin = Math.max(0, Math.floor(ms / 60000));
-        const h = Math.floor(totalMin / 60);
-        const m = totalMin % 60;
-        return `${h}時間${pad2(m)}分`;
-      }
+    if (selectedCategory === "sub_work") {
+      el.linkDateWrap.style.display = "block";
+      el.linkDateLabel.textContent = "振替先の休日予定日（任意）";
+      el.registerSubOffBtn.style.display = "none";
+    } else if (selectedCategory === "sub_off") {
+      el.linkDateWrap.style.display = "block";
+      el.linkDateLabel.textContent = "振替元の出勤日（任意）";
+      el.registerSubOffBtn.style.display = "inline-block";
+    } else {
+      el.linkDateWrap.style.display = "none";
+      el.registerSubOffBtn.style.display = "none";
+    }
 
-      function formatTimeShort(iso) {
-        const d = new Date(iso);
-        return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-      }
+    renderActiveSessionBox();
+    updateHeroAndStatus();
+  }
 
-      function getDayInfo(d) {
-        const dow = d.getDay();
-        const key = toDateKey(d);
-        const isHoliday = HOLIDAYS.has(key);
-        const isWeekend = dow === 0 || dow === 6;
-        let label = "平日";
-        let kind = "weekday";
-        if (isHoliday) {
-          label = "祝日";
-          kind = "weekend";
-        } else if (isWeekend) {
-          label = dow === 0 ? "日曜" : "土曜";
-          kind = "weekend";
-        }
-        const weekNames = ["日", "月", "火", "水", "木", "金", "土"];
-        return {
-          isOffDay: isHoliday || isWeekend,
-          label,
-          kind,
-          text: `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${weekNames[dow]}）`
-        };
-      }
+  function renderScheduledOffList() {
+    const sorted = [...scheduledOffDays].sort();
+    if (!sorted.length) {
+      el.schedOffList.innerHTML = `<span style="font-size:0.75rem; color:var(--muted);">まだ登録はありません</span>`;
+      return;
+    }
+    el.schedOffList.innerHTML = sorted.map(d =>
+      `<span class="sched-tag">${d}<button type="button" data-del-sched="${d}" aria-label="削除">×</button></span>`
+    ).join("");
 
-      // 平日定時 8:30〜17:15 の重複時間をミリ秒で計算
-      function calcBreakdown(startIso, endIso) {
-        const start = new Date(startIso);
-        const end = new Date(endIso);
-        const totalMs = Math.max(0, end.getTime() - start.getTime());
+    el.schedOffList.querySelectorAll("[data-del-sched]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        scheduledOffDays = scheduledOffDays.filter(x => x !== btn.dataset.delSched);
+        saveState();
+        renderScheduledOffList();
+        updateHeroAndStatus();
+      });
+    });
+  }
 
-        const info = getDayInfo(start);
-        if (info.isOffDay) {
-          return { totalMs, regularMs: 0, overtimeMs: totalMs };
-        }
+  function renderMonthAndRecords() {
+    el.monthLabel.textContent = `${viewYear}年${viewMonth + 1}月`;
+    const prefix = `${viewYear}-${pad(viewMonth + 1)}-`;
 
-        const regStart = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 8, 30, 0, 0).getTime();
-        const regEnd = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 17, 15, 0, 0).getTime();
+    const monthRecords = records
+      .filter(r => r.date && r.date.startsWith(prefix))
+      .sort((a, b) => (b.date + (b.startTime || "")).localeCompare(a.date + (a.startTime || "")));
 
-        const overlapStart = Math.max(start.getTime(), regStart);
-        const overlapEnd = Math.min(end.getTime(), regEnd);
-        const regularMs = Math.max(0, overlapEnd - overlapStart);
-        const overtimeMs = Math.max(0, totalMs - regularMs);
+    let totalMin = 0;
+    let regularMin = 0;
+    let overtimeMin = 0;
+    let subWorkCount = 0;
+    let subOffCount = 0;
 
-        return { totalMs, regularMs, overtimeMs };
-      }
+    monthRecords.forEach(r => {
+      const b = calcWorkBreakdown(r);
+      totalMin += b.totalMin;
+      regularMin += b.regularMin;
+      overtimeMin += b.overtimeMin;
+      if (r.category === "sub_work") subWorkCount++;
+      if (r.category === "sub_off") subOffCount++;
+    });
 
-      function makeIso(y, m0, day, h, min) {
-        return new Date(y, m0, day, h, min, 0, 0).toISOString();
-      }
+    el.sumTotal.textContent = formatMinutes(totalMin);
+    el.sumRegular.textContent = formatMinutes(regularMin);
+    el.sumOvertime.textContent = formatMinutes(overtimeMin);
+    const diff = subWorkCount - subOffCount;
+    el.subBalanceText.textContent = `振替バランス：出勤 ${subWorkCount}日 / 休日 ${subOffCount}日（差 ${diff > 0 ? "+" : ""}${diff}日）`;
+    el.recordCountLabel.textContent = `${monthRecords.length}件`;
 
-      // いろんな時間帯を試せるダミーデータ（前月・当月・定時・早出残業・短時間・土日祝）
-      function buildDummyLogs() {
-        const now = new Date();
-        const y = now.getFullYear();
-        const m = now.getMonth();
-        const prevDate = new Date(y, m - 1, 20);
-        const py = prevDate.getFullYear();
-        const pm = prevDate.getMonth();
+    if (!monthRecords.length) {
+      el.recordList.innerHTML = `<div class="empty-state">この月の記録はまだありません。</div>`;
+      return;
+    }
 
-        return [
-          { id: "demo-1", isDemo: true, start: makeIso(y, m, 3, 8, 30), end: makeIso(y, m, 3, 17, 15) },
-          { id: "demo-2", isDemo: true, start: makeIso(y, m, 4, 7, 30), end: makeIso(y, m, 4, 19, 45) },
-          { id: "demo-3", isDemo: true, start: makeIso(y, m, 5, 10, 0), end: makeIso(y, m, 5, 15, 0) },
-          { id: "demo-4", isDemo: true, start: makeIso(y, m, 6, 9, 0), end: makeIso(y, m, 6, 14, 30) },
-          { id: "demo-5", isDemo: true, start: makeIso(py, pm, 20, 8, 30), end: makeIso(py, pm, 20, 18, 30) }
-        ];
-      }
+    el.recordList.innerHTML = monthRecords.map(r => {
+      const b = calcWorkBreakdown(r);
+      const wsBadge = r.workstyle === "telework"
+        ? `<span class="mini-badge work-tele">テレワーク</span>`
+        : `<span class="mini-badge">出社</span>`;
+      const catBadge = r.category === "sub_work"
+        ? `<span class="mini-badge cat-sub-work">振替出勤</span>`
+        : r.category === "sub_off"
+          ? `<span class="mini-badge cat-sub-off">振替休日</span>`
+          : `<span class="mini-badge">通常勤務</span>`;
+      const linkText = r.linkDate ? `（振替紐付: ${r.linkDate}）` : "";
 
-      function updateClockAndBear() {
-        const now = new Date();
-        const info = getDayInfo(now);
-
-        currentDateEl.textContent = info.text;
-        dayKindTagEl.textContent = info.label;
-        dayKindTagEl.className = `day-tag ${info.kind === "weekend" ? "day-weekend" : "day-weekday"}`;
-        currentTimeEl.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
-
-        if (state.activeStart) {
-          const elapsed = formatHM(now.getTime() - new Date(state.activeStart).getTime());
-          bearMessageEl.textContent = `勤務中だよ（経過 ${elapsed}）。水分補給も忘れずにね。`;
-        } else if (info.isOffDay) {
-          bearMessageEl.textContent = `今日は${info.label}だね。休める日はしっかり休もう。`;
-        } else {
-          bearMessageEl.textContent = "おつかれさま。今日も無理のないペースでいこうね。";
-        }
-      }
-
-      function renderControls() {
-        const working = Boolean(state.activeStart);
-        btnStart.disabled = working;
-        btnEnd.disabled = !working;
-
-        if (working) {
-          statusBadge.textContent = "勤務中";
-          statusBadge.className = "status-pill status-working";
-          activeSessionNote.style.display = "block";
-          const d = new Date(state.activeStart);
-          activeSessionNote.textContent = `出勤中：${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())} 開始`;
-        } else {
-          statusBadge.textContent = "退勤中";
-          statusBadge.className = "status-pill status-idle";
-          activeSessionNote.style.display = "none";
-        }
-      }
-
-      function renderMonth() {
-        monthTitleEl.textContent = `${viewYear}年${viewMonth + 1}月`;
-
-        const monthLogs = state.logs
-          .filter((item) => {
-            const d = new Date(item.start);
-            return d.getFullYear() === viewYear && d.getMonth() === viewMonth;
-          })
-          .sort((a, b) => new Date(b.start) - new Date(a.start));
-
-        let sumTotal = 0;
-        let sumRegular = 0;
-        let sumOvertime = 0;
-
-        if (monthLogs.length === 0) {
-          logTbodyEl.innerHTML = `<tr><td colspan="7" class="empty-msg">この月の記録はまだありません。</td></tr>`;
-        } else {
-          logTbodyEl.innerHTML = monthLogs
-            .map((item) => {
-              const bd = calcBreakdown(item.start, item.end);
-              sumTotal += bd.totalMs;
-              sumRegular += bd.regularMs;
-              sumOvertime += bd.overtimeMs;
-
-              const d = new Date(item.start);
-              const demoTag = item.isDemo ? " [テスト]" : "";
-              const dateLabel = `${d.getMonth() + 1}/${d.getDate()}${demoTag}`;
-              return `
-                <tr>
-                  <td>${dateLabel}</td>
-                  <td>${formatTimeShort(item.start)}</td>
-                  <td>${formatTimeShort(item.end)}</td>
-                  <td>${formatHM(bd.totalMs)}</td>
-                  <td>${formatHM(bd.regularMs)}</td>
-                  <td>${formatHM(bd.overtimeMs)}</td>
-                  <td><button class="del-btn" type="button" data-id="${item.id}">削除</button></td>
-                </tr>
-              `;
-            })
-            .join("");
-        }
-
-        sumTotalEl.textContent = formatHM(sumTotal);
-        sumRegularEl.textContent = formatHM(sumRegular);
-        sumOvertimeEl.textContent = formatHM(sumOvertime);
-
-        const demoCount = state.logs.filter((x) => x.isDemo).length;
-        storageInfoEl.textContent = `保存件数：${state.logs.length}件（テスト ${demoCount}件）`;
-      }
-
-      function renderRules() {
-        rulesContainerEl.innerHTML = LEGAL_GROUPS.map((group) => {
-          const lis = group.items
-            .map(
-              (item) => `
-                <li class="ref-item">
-                  <span class="ref-num">${item.num}</span>
-                  <span class="ref-name">${item.name}</span>
-                  <span class="ref-note">${item.note}</span>
-                </li>
-              `
-            )
-            .join("");
-          return `
-            <div class="group-block">
-              <h3 class="group-title">${group.title}</h3>
-              <ul class="ref-list">${lis}</ul>
+      if (r.category === "sub_off") {
+        return `
+          <div class="record-item">
+            <div class="record-head">
+              <div class="record-date">${r.date} ${linkText}</div>
+              <div class="badge-row">${catBadge}</div>
             </div>
-          `;
-        }).join("");
+            ${r.memo ? `<div class="record-note">${escapeHtml(r.memo)}</div>` : ""}
+            <div class="record-actions">
+              <button type="button" class="small-btn" data-edit="${r.id}">編集</button>
+              <button type="button" class="small-btn danger" data-del="${r.id}">削除</button>
+            </div>
+          </div>
+        `;
       }
 
-      function switchTab(target) {
-        const isWork = target === "work";
-        tabWork.setAttribute("aria-selected", String(isWork));
-        tabRules.setAttribute("aria-selected", String(!isWork));
-        panelWork.classList.toggle("is-active", isWork);
-        panelRules.classList.toggle("is-active", !isWork);
+      return `
+        <div class="record-item">
+          <div class="record-head">
+            <div class="record-date">${r.date} ${linkText}</div>
+            <div class="badge-row">${wsBadge}${catBadge}</div>
+          </div>
+          <div class="record-body">
+            <div>時間：${r.startTime}〜${r.endTime}</div>
+            <div>休憩：${r.breakMinutes}分</div>
+            <div>合計：<strong>${formatMinutes(b.totalMin)}</strong></div>
+            <div>定時内 ${formatMinutes(b.regularMin)} / 残業 ${formatMinutes(b.overtimeMin)}</div>
+          </div>
+          ${r.memo ? `<div class="record-note">${escapeHtml(r.memo)}</div>` : ""}
+          <div class="record-actions">
+            <button type="button" class="small-btn" data-edit="${r.id}">編集</button>
+            <button type="button" class="small-btn danger" data-del="${r.id}">削除</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    el.recordList.querySelectorAll("[data-edit]").forEach(btn => {
+      btn.addEventListener("click", () => openEditModal(btn.dataset.edit));
+    });
+
+    el.recordList.querySelectorAll("[data-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!confirm("この記録を削除しますか？")) return;
+        records = records.filter(r => r.id !== btn.dataset.del);
+        saveState();
+        renderMonthAndRecords();
+        updateHeroAndStatus();
+      });
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """);
+  }
+
+  function openEditModal(id) {
+    const r = records.find(x => x.id === id);
+    if (!r) return;
+    el.editRecordId.value = r.id;
+    el.editBreakMinutes.value = r.breakMinutes ?? 0;
+    el.editWorkstyle.value = r.workstyle || "office";
+    el.editCategory.value = r.category || "normal";
+    el.editLinkDate.value = r.linkDate || "";
+    el.editMemo.value = r.memo || "";
+    el.editModalBackdrop.classList.add("open");
+  }
+
+  function closeEditModal() {
+    el.editModalBackdrop.classList.remove("open");
+  }
+
+  // イベント登録
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    });
+  });
+
+  document.querySelectorAll("[data-workstyle]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      selectedWorkstyle = btn.dataset.workstyle;
+      if (activeSession) {
+        activeSession.workstyle = selectedWorkstyle;
+        saveState();
       }
-
-      tabWork.addEventListener("click", () => switchTab("work"));
-      tabRules.addEventListener("click", () => switchTab("rules"));
-
-      btnStart.addEventListener("click", () => {
-        if (state.activeStart) return;
-        state.activeStart = new Date().toISOString();
-        saveState();
-        renderControls();
-        updateClockAndBear();
-      });
-
-      btnEnd.addEventListener("click", () => {
-        if (!state.activeStart) return;
-        const endIso = new Date().toISOString();
-        const entry = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          isDemo: false,
-          start: state.activeStart,
-          end: endIso
-        };
-        state.logs.push(entry);
-        state.activeStart = null;
-        saveState();
-
-        const d = new Date(entry.start);
-        viewYear = d.getFullYear();
-        viewMonth = d.getMonth();
-
-        renderControls();
-        renderMonth();
-        updateClockAndBear();
-      });
-
-      prevMonthBtn.addEventListener("click", () => {
-        viewMonth -= 1;
-        if (viewMonth < 0) {
-          viewMonth = 11;
-          viewYear -= 1;
-        }
-        renderMonth();
-      });
-
-      nextMonthBtn.addEventListener("click", () => {
-        viewMonth += 1;
-        if (viewMonth > 11) {
-          viewMonth = 0;
-          viewYear += 1;
-        }
-        renderMonth();
-      });
-
-      logTbodyEl.addEventListener("click", (e) => {
-        const btn = e.target.closest(".del-btn");
-        if (!btn) return;
-        const id = btn.getAttribute("data-id");
-        state.logs = state.logs.filter((item) => item.id !== id);
-        saveState();
-        renderMonth();
-      });
-
-      seedTestBtn.addEventListener("click", () => {
-        const withoutDemo = state.logs.filter((item) => !item.isDemo);
-        state.logs = withoutDemo.concat(buildDummyLogs());
-        saveState();
-        const now = new Date();
-        viewYear = now.getFullYear();
-        viewMonth = now.getMonth();
-        renderMonth();
-      });
-
-      clearTestBtn.addEventListener("click", () => {
-        state.logs = state.logs.filter((item) => !item.isDemo);
-        saveState();
-        renderMonth();
-      });
-
-      clearAllBtn.addEventListener("click", () => {
-        if (state.logs.length === 0 && !state.activeStart) return;
-        const ok = window.confirm("端末に保存されている勤務記録（テスト含む）をすべて削除しますか？");
-        if (!ok) return;
-        state = { activeStart: null, logs: [] };
-        saveState();
-        renderControls();
-        renderMonth();
-        updateClockAndBear();
-      });
-
-      renderRules();
       renderControls();
-      renderMonth();
-      updateClockAndBear();
-      setInterval(updateClockAndBear, 1000);
-    })();
-  </script>
+    });
+  });
+
+  document.querySelectorAll("[data-category]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      selectedCategory = btn.dataset.category;
+      if (activeSession && selectedCategory !== "sub_off") {
+        activeSession.category = selectedCategory;
+        saveState();
+      }
+      renderControls();
+    });
+  });
+
+  el.startBtn.addEventListener("click", () => {
+    if (activeSession || selectedCategory === "sub_off") return;
+    const now = new Date();
+    activeSession = {
+      id: "sess_" + now.getTime(),
+      startMs: now.getTime(),
+      workstyle: selectedWorkstyle,
+      category: selectedCategory,
+      linkDate: el.linkDateInput.value || ""
+    };
+    saveState();
+    renderControls();
+  });
+
+  el.endBtn.addEventListener("click", () => {
+    if (!activeSession) return;
+    const now = new Date();
+    const startDt = new Date(activeSession.startMs);
+    const dateKey = toDateKey(startDt);
+    const breakMin = calcLunchOverlapMinutes(activeSession.startMs, now.getTime());
+
+    records.push({
+      id: "rec_" + Date.now(),
+      date: dateKey,
+      startMs: activeSession.startMs,
+      endMs: now.getTime(),
+      startTime: toTimeStr(startDt),
+      endTime: toTimeStr(now),
+      breakMinutes: breakMin,
+      workstyle: activeSession.workstyle || "office",
+      category: activeSession.category || "normal",
+      linkDate: activeSession.linkDate || "",
+      memo: "",
+      isTest: false
+    });
+
+    activeSession = null;
+    el.linkDateInput.value = "";
+    saveState();
+    renderControls();
+    renderMonthAndRecords();
+  });
+
+  el.registerSubOffBtn.addEventListener("click", () => {
+    const todayKey = toDateKey(new Date());
+    records.push({
+      id: "rec_" + Date.now(),
+      date: todayKey,
+      startMs: null,
+      endMs: null,
+      startTime: "",
+      endTime: "",
+      breakMinutes: 0,
+      workstyle: "office",
+      category: "sub_off",
+      linkDate: el.linkDateInput.value || "",
+      memo: "振替休日",
+      isTest: false
+    });
+    el.linkDateInput.value = "";
+    saveState();
+    renderMonthAndRecords();
+    updateHeroAndStatus();
+  });
+
+  el.addSchedOffBtn.addEventListener("click", () => {
+    const d = el.schedOffDateInput.value;
+    if (!d) return;
+    if (!scheduledOffDays.includes(d)) {
+      scheduledOffDays.push(d);
+      saveState();
+      renderScheduledOffList();
+      updateHeroAndStatus();
+    }
+    el.schedOffDateInput.value = "";
+  });
+
+  el.prevMonthBtn.addEventListener("click", () => {
+    viewMonth--;
+    if (viewMonth < 0) {
+      viewMonth = 11;
+      viewYear--;
+    }
+    renderMonthAndRecords();
+  });
+
+  el.nextMonthBtn.addEventListener("click", () => {
+    viewMonth++;
+    if (viewMonth > 11) {
+      viewMonth = 0;
+      viewYear++;
+    }
+    renderMonthAndRecords();
+  });
+
+  el.cancelEditBtn.addEventListener("click", closeEditModal);
+  el.saveEditBtn.addEventListener("click", () => {
+    const id = el.editRecordId.value;
+    const r = records.find(x => x.id === id);
+    if (!r) return;
+    r.breakMinutes = Math.max(0, Number(el.editBreakMinutes.value) || 0);
+    r.workstyle = el.editWorkstyle.value;
+    r.category = el.editCategory.value;
+    r.linkDate = el.editLinkDate.value || "";
+    r.memo = el.editMemo.value.trim();
+    saveState();
+    closeEditModal();
+    renderMonthAndRecords();
+    updateHeroAndStatus();
+  });
+
+  // テスト用データ
+  el.seedTestBtn.addEventListener("click", () => {
+    const y = viewYear;
+    const m = viewMonth;
+    const mkRec = (day, sh, sm, eh, em, ws, cat, linkDate, memo) => {
+      const s = new Date(y, m, day, sh, sm, 0, 0).getTime();
+      const e = new Date(y, m, day, eh, em, 0, 0).getTime();
+      return {
+        id: `test_${y}_${m}_${day}_${Math.random().toString(36).slice(2, 6)}`,
+        date: `${y}-${pad(m + 1)}-${pad(day)}`,
+        startMs: cat === "sub_off" ? null : s,
+        endMs: cat === "sub_off" ? null : e,
+        startTime: cat === "sub_off" ? "" : `${pad(sh)}:${pad(sm)}`,
+        endTime: cat === "sub_off" ? "" : `${pad(eh)}:${pad(em)}`,
+        breakMinutes: cat === "sub_off" ? 0 : calcLunchOverlapMinutes(s, e),
+        workstyle: ws,
+        category: cat,
+        linkDate: linkDate || "",
+        memo: memo || "[テスト]",
+        isTest: true
+      };
+    };
+
+    const sample = [
+      mkRec(2, 8, 30, 17, 15, "office", "normal", "", "[テスト] 定時勤務"),
+      mkRec(3, 8, 30, 19, 30, "telework", "normal", "", "[テスト] テレワーク・残業"),
+      mkRec(6, 9, 0, 15, 0, "office", "sub_work", `${y}-${pad(m + 1)}-09`, "[テスト] 振替出勤"),
+      mkRec(9, 0, 0, 0, 0, "office", "sub_off", `${y}-${pad(m + 1)}-06`, "[テスト] 振替休日")
+    ];
+    records = records.concat(sample);
+    saveState();
+    renderMonthAndRecords();
+    updateHeroAndStatus();
+  });
+
+  el.clearTestBtn.addEventListener("click", () => {
+    records = records.filter(r => !r.isTest);
+    saveState();
+    renderMonthAndRecords();
+    updateHeroAndStatus();
+  });
+
+  el.clearAllBtn.addEventListener("click", () => {
+    if (!confirm("保存されているすべての勤務記録と予定休日を削除しますか？")) return;
+    records = [];
+    activeSession = null;
+    scheduledOffDays = [];
+    saveState();
+    renderControls();
+    renderScheduledOffList();
+    renderMonthAndRecords();
+  });
+
+  // 初期化
+  renderControls();
+  renderScheduledOffList();
+  renderMonthAndRecords();
+  updateClock();
+  setInterval(updateClock, 1000);
+})();
+</script>
 </body>
 </html>

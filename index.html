@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>しろくまアプリ - 勤務時間記録</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Zen Maru Gothic & Inter (やさしい丸ゴシック体) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF9F6',
+            ice: {
+              50: '#F0F7FA',
+              100: '#E1F0F6',
+              200: '#C3E1ED',
+              300: '#9BCFE3',
+              400: '#6DB6D4',
+              500: '#4B9CBF',
+            },
+            coral: {
+              50: '#FEF4F2',
+              100: '#FCE6E2',
+              200: '#F8CFC8',
+              300: '#F1ABA0',
+              400: '#E88576',
+              500: '#DC6B5A',
+            },
+            bear: {
+              text: '#4A4644',
+              muted: '#7A7571',
+              border: '#EAE6E1',
+            }
+          },
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', '"Inter"', 'sans-serif'],
+          },
+          boxShadow: {
+            'soft': '0 10px 25px -5px rgba(74, 70, 68, 0.06), 0 8px 10px -6px rgba(74, 70, 68, 0.04)',
+            'btn-ice': '0 6px 0 #3B82A1, 0 10px 20px rgba(75, 156, 191, 0.25)',
+            'btn-ice-active': '0 2px 0 #3B82A1, 0 4px 10px rgba(75, 156, 191, 0.2)',
+            'btn-coral': '0 6px 0 #C25343, 0 10px 20px rgba(220, 107, 90, 0.25)',
+            'btn-coral-active': '0 2px 0 #C25343, 0 4px 10px rgba(220, 107, 90, 0.2)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #4A4644;
+      background-image: radial-gradient(#E1F0F6 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+    }
+
+    /* 押し心地のある大きなボタンアニメーション */
+    .btn-push-ice {
+      transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-push-ice:not(:disabled):active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #3B82A1, 0 4px 8px rgba(75, 156, 191, 0.2);
+    }
+
+    .btn-push-coral {
+      transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-push-coral:not(:disabled):active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #C25343, 0 4px 8px rgba(220, 107, 90, 0.2);
+    }
+
+    /* やさしいフェードイン */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+
+    /* スクロールバー控えめ */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF9F6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D5D0CA;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 px-3 sm:py-8 sm:px-4 flex flex-col items-center">
+
+  <!-- メインコンテナ（最大幅520pxの中央カードレイアウト） -->
+  <div class="w-full max-w-[520px] space-y-5">
+
+    <!-- ========================================
+         1. ヘッダー & リアルタイム日時表示カード
+         ======================================== -->
+    <header class="bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-bear-border">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <!-- ▼ ポータル用アイコン枠（候補⑤：ストップウォッチ＆グレーのネクタイのしろくま）
+               手元の透過PNG画像に差し替える場合は、以下のSVGを削除し
+               <img src="icon_portal_5.png" alt="しろくまポータルアイコン" class="w-12 h-12 object-contain">
+               のように書き換えてください。 -->
+          <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-ice-50 border border-ice-100 flex items-center justify-center shrink-0 overflow-hidden p-1" title="候補⑤アイコン枠">
+            <svg viewBox="0 0 100 100" class="w-11 h-11" xmlns="http://www.w3.org/2000/svg">
+              <!-- 耳 -->
+              <circle cx="28" cy="28" r="10" fill="#FFFFFF" stroke="#5A5552" stroke-width="3.5"/>
+              <circle cx="28" cy="28" r="4.5" fill="#FCE6E2"/>
+              <circle cx="72" cy="28" r="10" fill="#FFFFFF" stroke="#5A5552" stroke-width="3.5"/>
+              <circle cx="72" cy="28" r="4.5" fill="#FCE6E2"/>
+              <!-- 顔 -->
+              <ellipse cx="50" cy="48" rx="30" ry="26" fill="#FFFFFF" stroke="#5A5552" stroke-width="3.5"/>
+              <!-- 目 -->
+              <circle cx="38" cy="44" r="3" fill="#4A4644"/>
+              <circle cx="62" cy="44" r="3" fill="#4A4644"/>
+              <!-- ほっぺ -->
+              <ellipse cx="30" cy="51" rx="4.5" ry="2.8" fill="#FCE6E2"/>
+              <ellipse cx="70" cy="51" rx="4.5" ry="2.8" fill="#FCE6E2"/>
+              <!-- マズル・鼻・口 -->
+              <ellipse cx="50" cy="52" rx="9" ry="7" fill="#FAF9F6"/>
+              <ellipse cx="50" cy="49.5" rx="3.5" ry="2.5" fill="#5A5552"/>
+              <path d="M46.5 54 Q50 57 53.5 54" fill="none" stroke="#5A5552" stroke-width="2" stroke-linecap="round"/>
+              <!-- グレーのネクタイ -->
+              <path d="M45 73 L55 73 L53 81 L50 86 L47 81 Z" fill="#8C9296" stroke="#5A5552" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M46 73 L50 77 L54 73" fill="#70767A"/>
+              <!-- 小さなストップウォッチ -->
+              <circle cx="78" cy="68" r="13" fill="#E1F0F6" stroke="#4B9CBF" stroke-width="3"/>
+              <rect x="75" y="51" width="6" height="4" rx="1" fill="#4B9CBF"/>
+              <line x1="78" y1="68" x2="78" y2="61" stroke="#4B9CBF" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="78" y1="68" x2="83" y2="70" stroke="#4B9CBF" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-bear-text leading-tight">しろくまアプリ</h1>
+            <p class="text-xs sm:text-sm text-bear-muted font-medium">勤務時間記録</p>
+          </div>
+        </div>
+
+        <!-- 現在のステータスバッジ -->
+        <div id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-gray-100 text-bear-muted border border-gray-200 transition-colors">
+          <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+          <span id="statusText">待機中</span>
+        </div>
+      </div>
+
+      <!-- リアルタイム日時表示：「今日は◯月◯日◯曜日、◯時◯分」 -->
+      <div class="bg-ice-50/80 rounded-2xl p-4 text-center border border-ice-100">
+        <p id="currentDateTime" class="text-lg sm:text-2xl font-bold text-bear-text tracking-wide">
+          今日は--月--日-曜日、--時--分
+        </p>
+        <p id="todayTypeBadge" class="mt-1.5 inline-block text-xs font-medium px-2.5 py-0.5 rounded-full bg-white text-ice-500 border border-ice-200">
+          判定中...
+        </p>
+      </div>
+    </header>
+
+    <!-- ========================================
+         2. 大きな「開始」「終了」打刻カード
+         ======================================== -->
+    <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-bear-border">
+      <!-- しろくま寄り添いメッセージエリア -->
+      <div class="flex items-center gap-3 mb-5 bg-cream rounded-2xl p-3 border border-bear-border">
+        <!-- ▼ 記録ボタン横のアイコン枠（候補②：水色マフラー＆丸い記録ボタンに寄り添うしろくま）
+             手元の透過PNG画像に差し替える場合は、以下のSVGを削除し
+             <img src="icon_record_2.png" alt="記録ボタン横のしろくま" class="w-16 h-16 object-contain">
+             のように書き換えてください。 -->
+        <div class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center bg-white rounded-2xl border border-ice-100 p-1" title="候補②アイコン枠">
+          <svg viewBox="0 0 100 100" class="w-13 h-13" xmlns="http://www.w3.org/2000/svg">
+            <!-- 耳 -->
+            <circle cx="30" cy="26" r="9" fill="#FFFFFF" stroke="#5A5552" stroke-width="3.5"/>
+            <circle cx="30" cy="26" r="4" fill="#FCE6E2"/>
+            <circle cx="68" cy="26" r="9" fill="#FFFFFF" stroke="#5A5552" stroke-width="3.5"/>
+            <circle cx="68" cy="26" r="4" fill="#FCE6E2"/>
+            <!-- 体 -->
+            <path d="M26 82 C26 60, 72 60, 72 82 Z" fill="#FFFFFF" stroke="#5A5552" stroke-width="3.5"/>
+            <!-- 顔 -->
+            <ellipse cx="49" cy="46" rx="28" ry="24" fill="#FFFFFF" stroke="#5A5552" stroke-width="3.5"/>
+            <!-- 目（やさしい笑顔） -->
+            <path d="M35 43 Q38.5 39 42 43" fill="none" stroke="#4A4644" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M56 43 Q59.5 39 63 43" fill="none" stroke="#4A4644" stroke-width="2.8" stroke-linecap="round"/>
+            <!-- ほっぺ -->
+            <ellipse cx="29" cy="49" rx="4.5" ry="2.8" fill="#FCE6E2"/>
+            <ellipse cx="69" cy="49" rx="4.5" ry="2.8" fill="#FCE6E2"/>
+            <!-- 鼻・口 -->
+            <ellipse cx="49" cy="48" rx="3.2" ry="2.2" fill="#5A5552"/>
+            <path d="M46 52.5 Q49 55.5 52 52.5" fill="none" stroke="#5A5552" stroke-width="2" stroke-linecap="round"/>
+            <!-- 水色マフラー -->
+            <path d="M26 64 Q49 74 72 64 L74 74 Q49 84 24 74 Z" fill="#6DB6D4" stroke="#4B9CBF" stroke-width="2"/>
+            <path d="M62 72 L68 88 L56 89 L53 74 Z" fill="#9BCFE3" stroke="#4B9CBF" stroke-width="2" stroke-linejoin="round"/>
+            <!-- 寄り添う丸い記録ボタン -->
+            <circle cx="80" cy="72" r="12" fill="#F1ABA0" stroke="#DC6B5A" stroke-width="2.5"/>
+            <circle cx="80" cy="72" r="5" fill="#FFFFFF"/>
+          </svg>
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <p id="cheerMessage" class="text-sm sm:text-base font-bold text-bear-text leading-snug">
+            今日も無理せずいきましょう。
+          </p>
+          <p id="activeWorkInfo" class="text-xs text-bear-muted mt-0.5">
+            出勤したら「開始」を押してくださいね
+          </p>
+        </div>
+      </div>
+
+      <!-- 大きな2ボタン（休憩ボタンは配置しない） -->
+      <div class="grid grid-cols-2 gap-4">
+        <!-- 開始ボタン -->
+        <button
+          id="btnStart"
+          type="button"
+          class="btn-push-ice w-full h-28 sm:h-32 rounded-3xl bg-ice-400 hover:bg-ice-500 text-white font-bold shadow-btn-ice flex flex-col items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none disabled:bg-gray-300 disabled:text-gray-500"
+        >
+          <svg class="w-8 h-8 sm:w-9 sm:h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+          </svg>
+          <span class="text-2xl sm:text-3xl tracking-wider">開始</span>
+        </button>
+
+        <!-- 終了ボタン -->
+        <button
+          id="btnEnd"
+          type="button"
+          class="btn-push-coral w-full h-28 sm:h-32 rounded-3xl bg-coral-400 hover:bg-coral-500 text-white font-bold shadow-btn-coral flex flex-col items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none disabled:bg-gray-300 disabled:text-gray-500"
+        >
+          <svg class="w-8 h-8 sm:w-9 sm:h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 7.5A2.25 2.25 0 017.5 5.25h9a2.25 2.25 0 012.25 2.25v9a2.25 2.25 0 01-2.25 2.25h-9a2.25 2.25 0 01-2.25-2.25v-9z" />
+          </svg>
+          <span class="text-2xl sm:text-3xl tracking-wider">終了</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================
+         3. 月間サマリーカード
+         ======================================== -->
+    <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-bear-border">
+      <!-- 月切り替えヘッダー -->
+      <div class="flex items-center justify-between mb-4">
+        <button
+          id="btnPrevMonth"
+          type="button"
+          class="w-10 h-10 rounded-full bg-cream hover:bg-ice-100 text-bear-text flex items-center justify-center transition-colors border border-bear-border"
+          aria-label="前月"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+        </button>
+
+        <div class="text-center">
+          <h2 id="summaryMonthTitle" class="text-lg sm:text-xl font-bold text-bear-text">
+            2026年12月
+          </h2>
+          <p class="text-[11px] text-bear-muted">定時：平日 8:30〜17:15（以外は残業）</p>
+        </div>
+
+        <button
+          id="btnNextMonth"
+          type="button"
+          class="w-10 h-10 rounded-full bg-cream hover:bg-ice-100 text-bear-text flex items-center justify-center transition-colors border border-bear-border"
+          aria-label="翌月"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 合計・定時内・残業時間 -->
+      <div class="grid grid-cols-1 gap-3">
+        <!-- 合計勤務時間（大きく表示） -->
+        <div class="bg-ice-50 rounded-2xl p-4 border border-ice-100 flex items-center justify-between">
+          <span class="text-sm font-bold text-ice-500">合計勤務時間</span>
+          <span id="summaryTotal" class="text-2xl sm:text-3xl font-bold text-bear-text">0時間0分</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <!-- うち定時内 -->
+          <div class="bg-cream rounded-2xl p-3.5 border border-bear-border">
+            <p class="text-xs font-medium text-bear-muted mb-1">うち定時内</p>
+            <p id="summaryRegular" class="text-lg sm:text-xl font-bold text-bear-text">0時間0分</p>
+          </div>
+
+          <!-- うち残業時間 -->
+          <div class="bg-coral-50 rounded-2xl p-3.5 border border-coral-100">
+            <p class="text-xs font-medium text-coral-500 mb-1">うち残業時間</p>
+            <p id="summaryOvertime" class="text-lg sm:text-xl font-bold text-coral-500">0時間0分</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================
+         4. 記録履歴 & 手動追加・データ連携
+         ======================================== -->
+    <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-bear-border">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h3 class="text-base sm:text-lg font-bold text-bear-text">記録一覧</h3>
+        <button
+          id="btnOpenManualModal"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-ice-50 hover:bg-ice-100 text-ice-500 border border-ice-200 transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          手動で追加
+        </button>
+      </div>
+
+      <!-- 記録リストコンテナ -->
+      <div id="recordsList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+        <!-- JSで描画 -->
+      </div>
+
+      <!-- データ連携（エクスポート）エリア -->
+      <div class="mt-6 pt-5 border-t border-bear-border">
+        <p class="text-xs text-bear-muted mb-3 text-center">データ連携・バックアップ（ブラウザ自動保存済み）</p>
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            id="btnExportCsv"
+            type="button"
+            class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-cream hover:bg-ice-50 text-bear-text text-xs sm:text-sm font-bold border border-bear-border transition-colors"
+          >
+            <svg class="w-4 h-4 text-ice-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            CSVダウンロード
+          </button>
+
+          <button
+            id="btnExportJson"
+            type="button"
+            class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-cream hover:bg-ice-50 text-bear-text text-xs sm:text-sm font-bold border border-bear-border transition-colors"
+          >
+            <svg class="w-4 h-4 text-ice-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+            </svg>
+            JSONダウンロード
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-bear-muted pb-6">
+      しろくまアプリ ・ お疲れ様です。ゆっくり休んでくださいね。
+    </footer>
+  </div>
+
+  <!-- ========================================
+       手動追加・修正用モーダル
+       ======================================== -->
+  <div id="manualModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-xl border border-bear-border animate-fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="text-lg font-bold text-bear-text">記録を手動で追加</h3>
+        <button id="btnCloseModal" type="button" class="w-8 h-8 rounded-full bg-cream text-bear-muted hover:text-bear-text flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <form id="manualForm" class="space-y-4">
+        <input type="hidden" id="editRecordId">
+
+        <div>
+          <label for="inputDate" class="block text-xs font-bold text-bear-muted mb-1">日付</label>
+          <input type="date" id="inputDate" required class="w-full rounded-xl border border-bear-border bg-cream px-3 py-2.5 text-sm font-bold text-bear-text focus:outline-none focus:ring-2 focus:ring-ice-300">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputStartTime" class="block text-xs font-bold text-bear-muted mb-1">開始時刻</label>
+            <input type="time" id="inputStartTime" required class="w-full rounded-xl border border-bear-border bg-cream px-3 py-2.5 text-sm font-bold text-bear-text focus:outline-none focus:ring-2 focus:ring-ice-300">
+          </div>
+          <div>
+            <label for="inputEndTime" class="block text-xs font-bold text-bear-muted mb-1">終了時刻</label>
+            <input type="time" id="inputEndTime" required class="w-full rounded-xl border border-bear-border bg-cream px-3 py-2.5 text-sm font-bold text-bear-text focus:outline-none focus:ring-2 focus:ring-ice-300">
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" id="btnCancelModal" class="flex-1 py-3 rounded-2xl bg-gray-100 hover:bg-gray-200 text-bear-text text-sm font-bold transition-colors">
+            キャンセル
+          </button>
+          <button type="submit" class="flex-1 py-3 rounded-2xl bg-ice-400 hover:bg-ice-500 text-white text-sm font-bold shadow-sm transition-colors">
+            保存する
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 確認用カスタムモーダル（alert/confirm代わり） -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xs p-6 shadow-xl border border-bear-border text-center animate-fade-in">
+      <p id="confirmMessage" class="text-sm font-bold text-bear-text mb-5 leading-relaxed">この記録を削除しますか？</p>
+      <div class="flex gap-3">
+        <button id="btnConfirmCancel" type="button" class="flex-1 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-bear-text text-sm font-bold">
+          やめる
+        </button>
+        <button id="btnConfirmOk" type="button" class="flex-1 py-2.5 rounded-2xl bg-coral-400 hover:bg-coral-500 text-white text-sm font-bold">
+          削除する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 bg-bear-text text-white px-5 py-3 rounded-full text-sm font-bold shadow-lg whitespace-nowrap">
+    メッセージ
+  </div>
+
+  <!-- ========================================
+       アプリケーションロジック (JavaScript)
+       ======================================== -->
+  <script>
+    /**
+     * しろくまアプリ - 勤務時間記録
+     * データ保存先：localStorage
+     */
+    const STORAGE_KEY_RECORDS = 'shirokuma_work_records_v1';
+    const STORAGE_KEY_ACTIVE = 'shirokuma_active_session_v1';
+
+    // 定時ルール（平日 8:30 〜 17:15）
+    const REGULAR_START_MIN = 8 * 60 + 30;  // 510分
+    const REGULAR_END_MIN   = 17 * 60 + 15; // 1035分
+
+    // 日本の国民の祝日（2026年・2027年 簡易判定リスト）
+    const JAPAN_HOLIDAYS = new Set([
+      // 2026年
+      '2026-01-01', '2026-01-12', '2026-02-11', '2026-02-23', '2026-03-20',
+      '2026-04-29', '2026-05-03', '2026-05-04', '2026-05-05', '2026-05-06',
+      '2026-07-20', '2026-08-11', '2026-09-21', '2026-09-22', '2026-09-23',
+      '2026-10-12', '2026-11-03', '2026-11-23',
+      // 2027年
+      '2027-01-01', '2027-01-11', '2027-02-11', '2027-02-23', '2027-03-21',
+      '2027-03-22', '2027-04-29', '2027-05-03', '2027-05-04', '2027-05-05',
+      '2027-07-19', '2027-08-11', '2027-09-20', '2027-09-23', '2027-10-11',
+      '2027-11-03', '2027-11-23'
+    ]);
+
+    const DAY_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
+
+    const CHEER_MESSAGES_START = [
+      'おつかれさまです！無理せずいきましょうね。',
+      '今日もマイペースに。しろくまも応援しています。',
+      '記録しました！水分補給もわすれずに。'
+    ];
+    const CHEER_MESSAGES_END = [
+      '今日もよくがんばりました！ゆっくり休んでください。',
+      'おつかれさまでした！あたたかいものでも飲んでくださいね。',
+      'お仕事完了！今日もえらかったです。'
+    ];
+
+    // 状態管理
+    let records = [];
+    let activeSession = null; // { date: 'YYYY-MM-DD', startMinutes: number, startTimestamp: number }
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth(); // 0-11
+    let deleteTargetId = null;
+
+    // ユーティリティ関数
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function formatDateKey(dateObj) {
+      return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
+    }
+
+    function isHolidayOrWeekend(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const day = dt.getDay();
+      if (day === 0 || day === 6) return true; // 土日
+      if (JAPAN_HOLIDAYS.has(dateStr)) return true; // 祝日
+      return false;
+    }
+
+    function formatMinutesToHM(totalMinutes) {
+      const mins = Math.max(0, Math.round(totalMinutes));
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}時間${m}分`;
+    }
+
+    function formatMinutesToClock(totalMinutes) {
+      const h = Math.floor(totalMinutes / 60);
+      const m = totalMinutes % 60;
+      return `${pad2(h)}:${pad2(m)}`;
+    }
+
+    function timeStrToMinutes(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    /**
+     * 定時内・残業時間を1分単位で自動計算
+     */
+    function calculateWorkBreakdown(dateStr, startMin, endMin) {
+      // 日跨ぎ等の異常値対策
+      const actualEnd = endMin >= startMin ? endMin : endMin + 24 * 60;
+      const totalMinutes = actualEnd - startMin;
+
+      // 土日祝は全時間残業
+      if (isHolidayOrWeekend(dateStr)) {
+        return {
+          totalMinutes,
+          regularMinutes: 0,
+          overtimeMinutes: totalMinutes
+        };
+      }
+
+      // 平日：8:30〜17:15との重なりを計算
+      const overlapStart = Math.max(startMin, REGULAR_START_MIN);
+      const overlapEnd = Math.min(actualEnd, REGULAR_END_MIN);
+      const regularMinutes = Math.max(0, overlapEnd - overlapStart);
+      const overtimeMinutes = totalMinutes - regularMinutes;
+
+      return {
+        totalMinutes,
+        regularMinutes,
+        overtimeMinutes
+      };
+    }
+
+    // データの保存・読み込み
+    function loadData() {
+      try {
+        const rawRecords = localStorage.getItem(STORAGE_KEY_RECORDS);
+        records = rawRecords ? JSON.parse(rawRecords) : [];
+        const rawActive = localStorage.getItem(STORAGE_KEY_ACTIVE);
+        activeSession = rawActive ? JSON.parse(rawActive) : null;
+      } catch (e) {
+        console.error('読み込みエラー:', e);
+        records = [];
+        activeSession = null;
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+        if (activeSession) {
+          localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(activeSession));
+        } else {
+          localStorage.removeItem(STORAGE_KEY_ACTIVE);
+        }
+      } catch (e) {
+        console.error('保存エラー:', e);
+        showToast('データの保存に失敗しました');
+      }
+    }
+
+    // トースト表示
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    // 1. リアルタイム日時表示の更新
+    function updateClock() {
+      const now = new Date();
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+      const dayName = DAY_NAMES[now.getDay()];
+      const hour = now.getHours();
+      const min = now.getMinutes();
+
+      // 指定フォーマット：「今日は◯月◯日◯曜日、◯時◯分」
+      document.getElementById('currentDateTime').textContent =
+        `今日は${month}月${day}日${dayName}曜日、${hour}時${min}分`;
+
+      const dateStr = formatDateKey(now);
+      const badge = document.getElementById('todayTypeBadge');
+      if (isHolidayOrWeekend(dateStr)) {
+        badge.textContent = '今日は土日祝（全時間 残業カウント）';
+        badge.className = 'mt-1.5 inline-block text-xs font-medium px-2.5 py-0.5 rounded-full bg-coral-50 text-coral-500 border border-coral-200';
+      } else {
+        badge.textContent = '平日（定時 8:30〜17:15）';
+        badge.className = 'mt-1.5 inline-block text-xs font-medium px-2.5 py-0.5 rounded-full bg-white text-ice-500 border border-ice-200';
+      }
+    }
+
+    // 2. ボタン・ステータス表示の更新
+    function updateStatusUI() {
+      const badge = document.getElementById('statusBadge');
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      const btnStart = document.getElementById('btnStart');
+      const btnEnd = document.getElementById('btnEnd');
+      const activeInfo = document.getElementById('activeWorkInfo');
+
+      if (activeSession) {
+        const startH = Math.floor(activeSession.startMinutes / 60);
+        const startM = activeSession.startMinutes % 60;
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-ice-100 text-ice-500 border border-ice-200';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-ice-500 animate-pulse';
+        text.textContent = `勤務中（${startH}時${pad2(startM)}分〜）`;
+        activeInfo.textContent = `現在 ${startH}時${pad2(startM)}分 から記録中です`;
+
+        btnStart.disabled = true;
+        btnEnd.disabled = false;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-gray-100 text-bear-muted border border-gray-200';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-gray-400';
+        text.textContent = '待機中';
+        activeInfo.textContent = '出勤したら「開始」を押してくださいね';
+
+        btnStart.disabled = false;
+        btnEnd.disabled = true;
+      }
+    }
+
+    // 3. 月間サマリー・履歴一覧の描画
+    function renderMonthData() {
+      const targetPrefix = `${viewYear}-${pad2(viewMonth + 1)}`;
+      document.getElementById('summaryMonthTitle').textContent = `${viewYear}年${viewMonth + 1}月`;
+
+      // 選択中の月のレコードを抽出＆新しい順にソート
+      const monthRecords = records
+        .filter(r => r.date.startsWith(targetPrefix))
+        .sort((a, b) => {
+          if (a.date !== b.date) return b.date.localeCompare(a.date);
+          return b.startMinutes - a.startMinutes;
+        });
+
+      let sumTotal = 0;
+      let sumRegular = 0;
+      let sumOvertime = 0;
+
+      monthRecords.forEach(r => {
+        const calc = calculateWorkBreakdown(r.date, r.startMinutes, r.endMinutes);
+        sumTotal += calc.totalMinutes;
+        sumRegular += calc.regularMinutes;
+        sumOvertime += calc.overtimeMinutes;
+      });
+
+      document.getElementById('summaryTotal').textContent = formatMinutesToHM(sumTotal);
+      document.getElementById('summaryRegular').textContent = formatMinutesToHM(sumRegular);
+      document.getElementById('summaryOvertime').textContent = formatMinutesToHM(sumOvertime);
+
+      const listEl = document.getElementById('recordsList');
+      if (monthRecords.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 bg-cream rounded-2xl border border-dashed border-bear-border">
+            <p class="text-sm text-bear-muted">この月の記録はまだありません</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = monthRecords.map(r => {
+        const [y, m, d] = r.date.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        const dayName = DAY_NAMES[dt.getDay()];
+        const holiday = isHolidayOrWeekend(r.date);
+        const calc = calculateWorkBreakdown(r.date, r.startMinutes, r.endMinutes);
+
+        return `
+          <div class="bg-cream rounded-2xl p-3.5 border border-bear-border flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-sm font-bold text-bear-text">${m}/${d}(${dayName})</span>
+                ${holiday ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-coral-100 text-coral-500">土日祝</span>' : ''}
+                <span class="text-xs font-bold text-ice-500">${formatMinutesToClock(r.startMinutes)} 〜 ${formatMinutesToClock(r.endMinutes)}</span>
+              </div>
+              <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-bear-muted">
+                <span>計 <strong class="text-bear-text">${formatMinutesToHM(calc.totalMinutes)}</strong></span>
+                <span>定時 ${formatMinutesToHM(calc.regularMinutes)}</span>
+                <span class="${calc.overtimeMinutes > 0 ? 'text-coral-500 font-bold' : ''}">残業 ${formatMinutesToHM(calc.overtimeMinutes)}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onclick="openEditModal('${r.id}')"
+                class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-ice-50 text-xs font-bold text-bear-muted hover:text-ice-500 border border-bear-border transition-colors"
+              >修正</button>
+              <button
+                type="button"
+                onclick="requestDelete('${r.id}')"
+                class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-coral-50 text-xs font-bold text-bear-muted hover:text-coral-500 border border-bear-border transition-colors"
+              >削除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 開始打刻
+    document.getElementById('btnStart').addEventListener('click', () => {
+      if (activeSession) return;
+      const now = new Date();
+      activeSession = {
+        date: formatDateKey(now),
+        startMinutes: now.getHours() * 60 + now.getMinutes(),
+        startTimestamp: now.getTime()
+      };
+      saveData();
+      updateStatusUI();
+
+      const msg = CHEER_MESSAGES_START[Math.floor(Math.random() * CHEER_MESSAGES_START.length)];
+      document.getElementById('cheerMessage').textContent = msg;
+      showToast('勤務を開始しました');
+    });
+
+    // 終了打刻
+    document.getElementById('btnEnd').addEventListener('click', () => {
+      if (!activeSession) return;
+      const now = new Date();
+      const endMinutes = now.getHours() * 60 + now.getMinutes();
+
+      const newRecord = {
+        id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        date: activeSession.date,
+        startMinutes: activeSession.startMinutes,
+        endMinutes: endMinutes >= activeSession.startMinutes ? endMinutes : activeSession.startMinutes
+      };
+
+      records.push(newRecord);
+      activeSession = null;
+
+      // 表示月を打刻した月に合わせる
+      const [y, m] = newRecord.date.split('-').map(Number);
+      viewYear = y;
+      viewMonth = m - 1;
+
+      saveData();
+      updateStatusUI();
+      renderMonthData();
+
+      const msg = CHEER_MESSAGES_END[Math.floor(Math.random() * CHEER_MESSAGES_END.length)];
+      document.getElementById('cheerMessage').textContent = msg;
+      showToast('勤務を記録しました！お疲れ様です');
+    });
+
+    // 月切り替え
+    document.getElementById('btnPrevMonth').addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear--;
+      }
+      renderMonthData();
+    });
+
+    document.getElementById('btnNextMonth').addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear++;
+      }
+      renderMonthData();
+    });
+
+    // 手動追加・修正モーダル制御
+    const manualModal = document.getElementById('manualModal');
+    const manualForm = document.getElementById('manualForm');
+
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = '記録を手動で追加';
+      document.getElementById('editRecordId').value = '';
+      document.getElementById('inputDate').value = formatDateKey(new Date());
+      document.getElementById('inputStartTime').value = '08:30';
+      document.getElementById('inputEndTime').value = '17:15';
+      manualModal.classList.remove('hidden');
+      manualModal.classList.add('flex');
+    }
+
+    window.openEditModal = function(id) {
+      const target = records.find(r => r.id === id);
+      if (!target) return;
+      document.getElementById('modalTitle').textContent = '記録を修正';
+      document.getElementById('editRecordId').value = target.id;
+      document.getElementById('inputDate').value = target.date;
+      document.getElementById('inputStartTime').value = formatMinutesToClock(target.startMinutes);
+      document.getElementById('inputEndTime').value = formatMinutesToClock(target.endMinutes);
+      manualModal.classList.remove('hidden');
+      manualModal.classList.add('flex');
+    };
+
+    function closeManualModal() {
+      manualModal.classList.add('hidden');
+      manualModal.classList.remove('flex');
+    }
+
+    document.getElementById('btnOpenManualModal').addEventListener('click', openAddModal);
+    document.getElementById('btnCloseModal').addEventListener('click', closeManualModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeManualModal);
+
+    manualForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editRecordId').value;
+      const dateStr = document.getElementById('inputDate').value;
+      const startMin = timeStrToMinutes(document.getElementById('inputStartTime').value);
+      const endMin = timeStrToMinutes(document.getElementById('inputEndTime').value);
+
+      if (editId) {
+        const idx = records.findIndex(r => r.id === editId);
+        if (idx !== -1) {
+          records[idx] = { ...records[idx], date: dateStr, startMinutes: startMin, endMinutes: endMin };
+          showToast('記録を修正しました');
+        }
+      } else {
+        records.push({
+          id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          date: dateStr,
+          startMinutes: startMin,
+          endMinutes: endMin
+        });
+        showToast('記録を追加しました');
+      }
+
+      const [y, m] = dateStr.split('-').map(Number);
+      viewYear = y;
+      viewMonth = m - 1;
+
+      saveData();
+      renderMonthData();
+      closeManualModal();
+    });
+
+    // 削除確認モーダル
+    const confirmModal = document.getElementById('confirmModal');
+    window.requestDelete = function(id) {
+      deleteTargetId = id;
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    };
+
+    function closeConfirmModal() {
+      deleteTargetId = null;
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+    }
+
+    document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmModal);
+    document.getElementById('btnConfirmOk').addEventListener('click', () => {
+      if (deleteTargetId) {
+        records = records.filter(r => r.id !== deleteTargetId);
+        saveData();
+        renderMonthData();
+        showToast('記録を削除しました');
+      }
+      closeConfirmModal();
+    });
+
+    // CSVダウンロード（UTF-8 BOM付き）
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      if (records.length === 0) {
+        showToast('エクスポートする記録がありません');
+        return;
+      }
+      const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date) || a.startMinutes - b.startMinutes);
+      const header = ['日付', '曜日', '区分', '開始時刻', '終了時刻', '合計(分)', '定時内(分)', '残業(分)'].join(',');
+      const rows = sorted.map(r => {
+        const [y, m, d] = r.date.split('-').map(Number);
+        const dayName = DAY_NAMES[new Date(y, m - 1, d).getDay()];
+        const typeLabel = isHolidayOrWeekend(r.date) ? '土日祝' : '平日';
+        const calc = calculateWorkBreakdown(r.date, r.startMinutes, r.endMinutes);
+        return [
+          r.date,
+          dayName,
+          typeLabel,
+          formatMinutesToClock(r.startMinutes),
+          formatMinutesToClock(r.endMinutes),
+          calc.totalMinutes,
+          calc.regularMinutes,
+          calc.overtimeMinutes
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [header, ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `shirokuma_work_records_${formatDateKey(new Date())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSVをダウンロードしました');
+    });
+
+    // JSONダウンロード（別プログラム連携用）
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const payload = {
+        app: 'しろくまアプリ - 勤務時間記録',
+        exportedAt: new Date().toISOString(),
+        rules: {
+          regularStart: '08:30',
+          regularEnd: '17:15',
+          weekendAndHolidayAllOvertime: true
+        },
+        records: records.map(r => {
+          const calc = calculateWorkBreakdown(r.date, r.startMinutes, r.endMinutes);
+          return {
+            ...r,
+            startTime: formatMinutesToClock(r.startMinutes),
+            endTime: formatMinutesToClock(r.endMinutes),
+            ...calc
+          };
+        })
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `shirokuma_work_records_${formatDateKey(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSONをダウンロードしました');
+    });
+
+    // 初期化
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      updateClock();
+      setInterval(updateClock, 1000);
+      updateStatusUI();
+      renderMonthData();
+    });
+  </script>
+</body>
+</html>

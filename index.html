@@ -1549,10 +1549,10 @@
 
   function escapeHtml(str) {
     return String(str)
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
+      .replace(/&/g, "\x26amp;")
+      .replace(/</g, "\x26lt;")
+      .replace(/>/g, "\x26gt;")
+      .replace(/"/g, "\x26quot;");
   }
 
   function openEditModal(id) {
@@ -1738,9 +1738,8 @@
 
     const existingInMonth = records.filter(r => r.isTest && r.date && r.date.startsWith(prefix));
     if (existingInMonth.length > 0) {
-      const replaceExisting = confirm(
-        `${y}年${m + 1}月の既存テストデータ（${existingInMonth.length}件）を置き換えますか？\n「OK」：置き換え／「キャンセル」：追記`
-      );
+      const replaceMsg = `${y}年${m + 1}月の既存テストデータ（${existingInMonth.length}件）を置き換えますか？\n「OK」：置き換え／「キャンセル」：追記`;
+      const replaceExisting = confirm(replaceMsg);
       if (replaceExisting) {
         records = records.filter(r => !(r.isTest && r.date && r.date.startsWith(prefix)));
       }
@@ -1828,6 +1827,3 @@
 </script>
 </body>
 </html>
-```[cite: 2]
-
-もし「振替出勤／振替休日ペアの日付をもう少し離したい」「残業2時間超の休憩時間を手動テスト用に変えたい」といった微調整があれば、いつでも教えてくださいね。

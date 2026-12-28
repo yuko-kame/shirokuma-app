@@ -713,6 +713,21 @@
     background: #fff7f7;
   }
 
+  .test-feedback {
+    margin-top: 8px;
+    font-size: 0.78rem;
+    color: var(--orange-dark);
+    background: var(--orange-light);
+    border: 1px solid #f3c397;
+    border-radius: 10px;
+    padding: 6px 10px;
+    display: none;
+  }
+
+  .test-feedback.show {
+    display: block;
+  }
+
   /* 根拠・ルールタブ */
   .rule-group {
     margin-bottom: 14px;
@@ -970,6 +985,7 @@
         <button type="button" id="clearTestBtn" class="tool-btn">テストデータ消去</button>
         <button type="button" id="clearAllBtn" class="tool-btn danger">全データ削除</button>
       </div>
+      <div id="testFeedback" class="test-feedback" role="status" aria-live="polite"></div>
     </div>
   </section>
 
@@ -1117,6 +1133,7 @@
   const nowInit = new Date();
   let viewYear = nowInit.getFullYear();
   let viewMonth = nowInit.getMonth(); // 0-11
+  let feedbackTimer = null;
 
   // 要素参照
   const el = {
@@ -1150,6 +1167,7 @@
     seedTestBtn: document.getElementById("seedTestBtn"),
     clearTestBtn: document.getElementById("clearTestBtn"),
     clearAllBtn: document.getElementById("clearAllBtn"),
+    testFeedback: document.getElementById("testFeedback"),
     editModalBackdrop: document.getElementById("editModalBackdrop"),
     editRecordId: document.getElementById("editRecordId"),
     editBreakMinutes: document.getElementById("editBreakMinutes"),
@@ -1212,6 +1230,15 @@
     const h = Math.floor(m / 60);
     const mm = m % 60;
     return `${h}:${pad(mm)}`;
+  }
+
+  function showTestFeedback(msg) {
+    el.testFeedback.textContent = msg;
+    el.testFeedback.classList.add("show");
+    if (feedbackTimer) clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() => {
+      el.testFeedback.classList.remove("show");
+    }, 4500);
   }
 
   // 12:00〜13:00 の重複分を自動計算（分）
@@ -1544,6 +1571,22 @@
     el.editModalBackdrop.classList.remove("open");
   }
 
+  // 表示月内のカレンダーから平日・休日を抽出
+  function pickMonthDates(year, month) {
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const weekdays = [];
+    const holidays = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${year}-${pad(month + 1)}-${pad(d)}`;
+      if (isWeekendOrHoliday(key)) {
+        holidays.push(d);
+      } else {
+        weekdays.push(d);
+      }
+    }
+    return { weekdays, holidays };
+  }
+
   // イベント登録
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1687,10 +1730,33 @@
     updateHeroAndStatus();
   });
 
-  // テスト用データ
+  // テスト用データ（表示月の平日・土日祝に合わせて自動配置）
   el.seedTestBtn.addEventListener("click", () => {
     const y = viewYear;
     const m = viewMonth;
+    const prefix = `${y}-${pad(m + 1)}-`;
+
+    const existingInMonth = records.filter(r => r.isTest && r.date && r.date.startsWith(prefix));
+    if (existingInMonth.length > 0) {
+      const replaceExisting = confirm(
+        `${y}年${m + 1}月の既存テストデータ（${existingInMonth.length}件）を置き換えますか？\n「OK」：置き換え／「キャンセル」：追記`
+      );
+      if (replaceExisting) {
+        records = records.filter(r => !(r.isTest && r.date && r.date.startsWith(prefix)));
+      }
+    }
+
+    const { weekdays, holidays } = pickMonthDates(y, m);
+    const dNormal = weekdays[0] ?? 2;
+    const dTeleOver = weekdays[1] ?? 3;
+    const dOver2h = weekdays[2] ?? 4;
+    const dSubOff = weekdays[3] ?? 5;
+    const dHolidayWork = holidays[0] ?? (weekdays[4] ?? 6);
+    const dSubWork = holidays[1] ?? dHolidayWork;
+
+    const subWorkKey = `${y}-${pad(m + 1)}-${pad(dSubWork)}`;
+    const subOffKey = `${y}-${pad(m + 1)}-${pad(dSubOff)}`;
+
     const mkRec = (day, sh, sm, eh, em, ws, cat, linkDate, memo) => {
       const s = new Date(y, m, day, sh, sm, 0, 0).getTime();
       const e = new Date(y, m, day, eh, em, 0, 0).getTime();
@@ -1711,22 +1777,33 @@
     };
 
     const sample = [
-      mkRec(2, 8, 30, 17, 15, "office", "normal", "", "[テスト] 定時勤務"),
-      mkRec(3, 8, 30, 19, 30, "telework", "normal", "", "[テスト] テレワーク・残業"),
-      mkRec(6, 9, 0, 15, 0, "office", "sub_work", `${y}-${pad(m + 1)}-09`, "[テスト] 振替出勤"),
-      mkRec(9, 0, 0, 0, 0, "office", "sub_off", `${y}-${pad(m + 1)}-06`, "[テスト] 振替休日")
+      mkRec(dNormal, 8, 30, 17, 15, "office", "normal", "", "[テスト] 定時出社"),
+      mkRec(dTeleOver, 8, 30, 19, 30, "telework", "normal", "", "[テスト] テレワーク・残業"),
+      mkRec(dOver2h, 8, 30, 21, 30, "office", "normal", "", "[テスト] 出社・残業2時間超（自販機コーヒー確認用）"),
+      mkRec(dHolidayWork, 9, 0, 15, 0, "office", "normal", "", "[テスト] 休日出勤"),
+      mkRec(dSubWork, 9, 0, 14, 0, "office", "sub_work", subOffKey, "[テスト] 振替出勤"),
+      mkRec(dSubOff, 0, 0, 0, 0, "office", "sub_off", subWorkKey, "[テスト] 振替休日（ペア紐付け）")
     ];
+
     records = records.concat(sample);
     saveState();
     renderMonthAndRecords();
     updateHeroAndStatus();
+    showTestFeedback(`${y}年${m + 1}月にテストデータ ${sample.length}件を投入しました。`);
   });
 
   el.clearTestBtn.addEventListener("click", () => {
+    const beforeCount = records.length;
     records = records.filter(r => !r.isTest);
+    const removedCount = beforeCount - records.length;
     saveState();
     renderMonthAndRecords();
     updateHeroAndStatus();
+    showTestFeedback(
+      removedCount > 0
+        ? `テストデータ ${removedCount}件を消去しました。`
+        : "消去対象のテストデータはありませんでした。"
+    );
   });
 
   el.clearAllBtn.addEventListener("click", () => {
@@ -1738,6 +1815,7 @@
     renderControls();
     renderScheduledOffList();
     renderMonthAndRecords();
+    showTestFeedback("すべての記録と予定休日を削除しました。");
   });
 
   // 初期化
@@ -1750,3 +1828,6 @@
 </script>
 </body>
 </html>
+```[cite: 2]
+
+もし「振替出勤／振替休日ペアの日付をもう少し離したい」「残業2時間超の休憩時間を手動テスト用に変えたい」といった微調整があれば、いつでも教えてくださいね。

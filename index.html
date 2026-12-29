@@ -226,17 +226,7 @@
     background: #fff8f0;
     border: 1.5px solid var(--border);
     border-radius: 16px;
-    padding: 8px 12px;
-  }
-
-  .sub-mascot-img {
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid var(--border);
-    background: #fff;
-    flex-shrink: 0;
+    padding: 10px 14px;
   }
 
   .comment-text {
@@ -356,6 +346,7 @@
   }
 
   .input-date,
+  .input-time,
   .input-text,
   .input-number,
   .input-select {
@@ -368,7 +359,8 @@
     padding: 7px 10px;
   }
 
-  .input-date {
+  .input-date,
+  .input-time {
     width: auto;
   }
 
@@ -435,6 +427,42 @@
     cursor: not-allowed;
     transform: translateY(4px);
     box-shadow: 0 2px 0 rgba(120, 100, 80, 0.25);
+  }
+
+  .retro-trigger-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .retro-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1.5px solid var(--border);
+    background: #fff9f2;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+
+  .retro-btn:hover {
+    border-color: var(--orange);
+    background: var(--orange-light);
+  }
+
+  .retro-btn-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--border);
   }
 
   .punch-hint {
@@ -793,6 +821,31 @@
     font-size: 1rem;
   }
 
+  .modal-header-mascot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    background: #fff8f0;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 10px;
+  }
+
+  .modal-mascot-img {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .modal-mascot-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
   .modal-field {
     margin-bottom: 10px;
   }
@@ -868,7 +921,6 @@
           <img id="heroMascotImg" src="./images/shirokuma_syukkin.jpeg" alt="しろくまくん" class="hero-img">
         </div>
         <div class="hero-comment-row">
-          <img src="./images/shirokuma_startstop.jpeg" alt="応援しろくまくん" class="sub-mascot-img">
           <div>
             <div class="comment-label" id="commentTitle">出勤前</div>
             <div class="comment-text" id="commentText">今日も自分のペースでいこう。開始ボタンで勤務スタートだよ。</div>
@@ -925,6 +977,13 @@
         </button>
       </div>
 
+      <div class="retro-trigger-row">
+        <button type="button" id="openRetroBtn" class="retro-btn">
+          <img src="./images/shirokuma_tokei.jpeg" alt="時計しろくま" class="retro-btn-icon">
+          <span>さかのぼり打刻（押し忘れ救済）</span>
+        </button>
+      </div>
+
       <div id="currentSessionBox" class="current-session-box"></div>
       <div class="punch-hint">昼休み（12:00〜13:00）の重複分は自動控除されます（あとで手動修正OK）</div>
 
@@ -963,7 +1022,7 @@
       </div>
 
       <div class="balance-bar">
-        <span>定時基準：平日 8:30〜17:15</span>
+        <span>定時基準：平日 8:30〜17:15（残業目安 17:30〜）</span>
         <strong id="subBalanceText">振替バランス：出勤 0日 / 休日 0日（差 0日）</strong>
       </div>
     </div>
@@ -1045,6 +1104,63 @@
   </section>
 </div>
 
+<!-- さかのぼり打刻モーダル -->
+<div id="retroModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="retroModalTitle">
+  <div class="modal">
+    <h3 id="retroModalTitle">さかのぼり打刻（押し忘れ救済）</h3>
+    <div class="modal-header-mascot">
+      <img src="./images/shirokuma_tokei.jpeg" alt="時計しろくま" class="modal-mascot-img">
+      <div class="modal-mascot-sub">
+        押し忘れた時刻を指定して「開始」または「終了」を反映します。昼休み自動控除・集計・イラスト分岐も同じルールで再計算されます。
+      </div>
+    </div>
+
+    <div class="modal-field">
+      <label class="field-label" for="retroMode">打刻種別</label>
+      <select id="retroMode" class="input-select">
+        <option value="start">開始（さかのぼり出勤・勤務開始）</option>
+        <option value="end">終了（さかのぼり退勤・終了して保存）</option>
+      </select>
+    </div>
+
+    <div class="modal-field">
+      <label class="field-label" for="retroDate">対象日</label>
+      <input type="date" id="retroDate" class="input-date">
+    </div>
+
+    <div class="modal-field">
+      <label class="field-label" for="retroTime">時刻</label>
+      <input type="time" id="retroTime" class="input-time">
+    </div>
+
+    <div class="modal-field">
+      <label class="field-label" for="retroWorkstyle">勤務形態</label>
+      <select id="retroWorkstyle" class="input-select">
+        <option value="office">出社</option>
+        <option value="telework">テレワーク</option>
+      </select>
+    </div>
+
+    <div class="modal-field">
+      <label class="field-label" for="retroCategory">振替区分</label>
+      <select id="retroCategory" class="input-select">
+        <option value="normal">通常勤務</option>
+        <option value="sub_work">振替出勤</option>
+      </select>
+    </div>
+
+    <div class="modal-field">
+      <label class="field-label" for="retroMemo">メモ（任意）</label>
+      <input type="text" id="retroMemo" class="input-text" placeholder="例：押し忘れのため手動反映">
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" id="cancelRetroBtn" class="btn-secondary">キャンセル</button>
+      <button type="button" id="saveRetroBtn" class="btn-primary">反映する</button>
+    </div>
+  </div>
+</div>
+
 <!-- 記録編集モーダル -->
 <div id="editModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
   <div class="modal">
@@ -1103,12 +1219,20 @@
     shukkin: "./images/shirokuma_syukkin.jpeg",
     kinmuchu: "./images/shirokuma_kinmuchu.jpeg",
     telework: "./images/shirokuma_telework.jpeg",
+    teleworkEnd: "./images/shirokuma_telework_end.jpeg",
     kyuzitsushukkin: "./images/shirokuma_kyuzitsushukkin.jpeg",
     zangyo: "./images/shirokuma_zangyo.jpeg",
+    taisya: "./images/shirokuma_taisya.jpeg",
+    zangyoTaisya: "./images/shirokuma_zangyo_taisya.jpeg",
     oyasuminohi: "./images/shirokuma_oyasuminohi.jpeg",
     startstop: "./images/shirokuma_startstop.jpeg",
-    tokei: "./images/shirokuma-tokei.jpeg"
+    tokei: "./images/shirokuma_tokei.jpeg"
   };
+
+  // 残業中イラストへ切り替える基準時刻（17:30 = 17*60 + 30）
+  const ZANGYO_THRESHOLD_MINUTES = 17 * 60 + 30;
+  // 通常勤務の退勤イラスト境界（19:00 = 19*60）
+  const NIGHT_TAISYA_MINUTES = 19 * 60;
 
   // 日本の主要祝日（2025〜2027）
   const HOLIDAYS = new Set([
@@ -1129,6 +1253,7 @@
 
   let selectedWorkstyle = "office"; // office | telework
   let selectedCategory = "normal";  // normal | sub_work | sub_off
+  let lastEndedInfo = null;         // { dateKey, endMs, workstyle, category }
 
   const nowInit = new Date();
   let viewYear = nowInit.getFullYear();
@@ -1151,6 +1276,7 @@
     registerSubOffBtn: document.getElementById("registerSubOffBtn"),
     startBtn: document.getElementById("startBtn"),
     endBtn: document.getElementById("endBtn"),
+    openRetroBtn: document.getElementById("openRetroBtn"),
     currentSessionBox: document.getElementById("currentSessionBox"),
     schedOffDateInput: document.getElementById("schedOffDateInput"),
     addSchedOffBtn: document.getElementById("addSchedOffBtn"),
@@ -1168,6 +1294,15 @@
     clearTestBtn: document.getElementById("clearTestBtn"),
     clearAllBtn: document.getElementById("clearAllBtn"),
     testFeedback: document.getElementById("testFeedback"),
+    retroModalBackdrop: document.getElementById("retroModalBackdrop"),
+    retroMode: document.getElementById("retroMode"),
+    retroDate: document.getElementById("retroDate"),
+    retroTime: document.getElementById("retroTime"),
+    retroWorkstyle: document.getElementById("retroWorkstyle"),
+    retroCategory: document.getElementById("retroCategory"),
+    retroMemo: document.getElementById("retroMemo"),
+    cancelRetroBtn: document.getElementById("cancelRetroBtn"),
+    saveRetroBtn: document.getElementById("saveRetroBtn"),
     editModalBackdrop: document.getElementById("editModalBackdrop"),
     editRecordId: document.getElementById("editRecordId"),
     editBreakMinutes: document.getElementById("editBreakMinutes"),
@@ -1208,6 +1343,14 @@
 
   function toTimeStr(d) {
     return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function parseDateTimeToMs(dateKey, timeStr) {
+    if (!dateKey || !timeStr) return null;
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const [hh, mm] = timeStr.split(":").map(Number);
+    if ([y, m, d, hh, mm].some(n => Number.isNaN(n))) return null;
+    return new Date(y, m - 1, d, hh, mm, 0, 0).getTime();
   }
 
   function isWeekendOrHoliday(dateKey) {
@@ -1269,19 +1412,21 @@
     return { totalMin, regularMin, overtimeMin };
   }
 
-  function isOvertime2Hours(nowMs) {
+  function isOvertimeThreshold(nowMs, activeCat) {
     if (!activeSession) return false;
     const startDate = new Date(activeSession.startMs);
     const dateKey = toDateKey(startDate);
-    if (isWeekendOrHoliday(dateKey) || activeSession.category === "sub_work") {
+    if (isWeekendOrHoliday(dateKey) || activeCat === "sub_work") {
       const elapsedMin = (nowMs - activeSession.startMs) / 60000 - calcLunchOverlapMinutes(activeSession.startMs, nowMs);
       return elapsedMin >= 120;
     }
-    const teijiEnd = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate(), 17, 15, 0, 0).getTime();
-    return nowMs >= teijiEnd + 120 * 60000;
+    const nowDt = new Date(nowMs);
+    const minsOfDay = nowDt.getHours() * 60 + nowDt.getMinutes();
+    return minsOfDay >= ZANGYO_THRESHOLD_MINUTES;
   }
 
   // しろくまくんイラスト・ステータス自動判定
+  // 優先順位：予定休日・振替休日 ＞ 終了済み（退勤／テレワーク終了） ＞ 勤務中 ＞ 未開始
   function updateHeroAndStatus() {
     const now = new Date();
     const todayKey = toDateKey(now);
@@ -1295,18 +1440,51 @@
     let cTitle = "出勤前";
     let cText = "今日も自分のペースでいこう。開始ボタンで勤務スタートだよ。";
 
-    if (activeSession) {
+    // 1. 予定休日・振替休日（終日最優先）
+    if (subOffToday || schedOff || selectedCategory === "sub_off") {
+      imgSrc = IMAGES.oyasuminohi;
+      badgeText = subOffToday ? "振替休日" : schedOff ? "予定休日" : "振替休日";
+      badgeClass = "status-badge off";
+      cTitle = "完全オフの日";
+      cText = "今日はお休み！ベース弾いたりダーツしたり、ゆっくり楽しんでね。";
+    }
+    // 2. 終了済み（退勤／テレワーク終了）
+    else if (!activeSession && lastEndedInfo && lastEndedInfo.dateKey === todayKey) {
+      const endDt = new Date(lastEndedInfo.endMs);
+      const endMins = endDt.getHours() * 60 + endDt.getMinutes();
+      if (lastEndedInfo.workstyle === "telework") {
+        imgSrc = IMAGES.teleworkEnd;
+        badgeText = "テレワーク終了";
+        badgeClass = "status-badge off";
+        cTitle = "やれやれ、おつかれさま！";
+        cText = "テレワーク終了だよ。ぐーっと伸びをして、ゆっくり休もうね。";
+      } else if (endMins >= NIGHT_TAISYA_MINUTES) {
+        imgSrc = IMAGES.zangyoTaisya;
+        badgeText = "夜退勤済み";
+        badgeClass = "status-badge overtime";
+        cTitle = "遅くまでおつかれさま";
+        cText = "19時以降の退勤だね。気をつけて帰って、あたたかくして休もうね。";
+      } else {
+        imgSrc = IMAGES.taisya;
+        badgeText = "退勤済み";
+        badgeClass = "status-badge off";
+        cTitle = "退勤おつかれさま！";
+        cText = "今日も一日おつかれさま。帰り道も気をつけてね。";
+      }
+    }
+    // 3. 勤務中
+    else if (activeSession) {
       const activeWorkstyle = activeSession.workstyle || "office";
       const activeCat = activeSession.category || "normal";
       const isHolWork = isWeekendOrHoliday(toDateKey(new Date(activeSession.startMs))) || activeCat === "sub_work";
-      const ot2h = isOvertime2Hours(now.getTime());
+      const otNow = isOvertimeThreshold(now.getTime(), activeCat);
 
-      if (ot2h) {
+      if (otNow && !isHolWork) {
         imgSrc = IMAGES.zangyo;
-        badgeText = "残業2h超";
+        badgeText = "残業中";
         badgeClass = "status-badge overtime";
         cTitle = "ひと息いれよう";
-        cText = "残業が2時間をこえたよ。自販機でコーヒーでも飲んでリフレッシュしようね。";
+        cText = "17:30をすぎたよ。自販機でコーヒーでも飲んで無理しないでね。";
       } else if (isHolWork) {
         imgSrc = IMAGES.kyuzitsushukkin;
         badgeText = activeCat === "sub_work" ? "振替出勤中" : "休日出勤中";
@@ -1326,20 +1504,20 @@
         cTitle = "勤務中";
         cText = "順調に進んでるよ。12:00〜13:00の休憩は自動で引くからね。";
       }
+    }
+    // 4. 未開始
+    else if (weekendOrHol) {
+      imgSrc = IMAGES.oyasuminohi;
+      badgeText = "お休み";
+      badgeClass = "status-badge off";
+      cTitle = "完全オフの日";
+      cText = "今日はお休み！ベース弾いたりダーツしたり、ゆっくり楽しんでね。";
     } else {
-      if (subOffToday || schedOff || selectedCategory === "sub_off" || weekendOrHol) {
-        imgSrc = IMAGES.oyasuminohi;
-        badgeText = subOffToday ? "振替休日" : schedOff ? "予定休日" : "お休み";
-        badgeClass = "status-badge off";
-        cTitle = "完全オフの日";
-        cText = "今日はお休み！ベース弾いたりダーツしたり、ゆっくり楽しんでね。";
-      } else {
-        imgSrc = IMAGES.shukkin;
-        badgeText = "待機中";
-        badgeClass = "status-badge";
-        cTitle = "出勤前";
-        cText = "おはよう！今日も自分のペースでいこう。開始ボタンで勤務スタートだよ。";
-      }
+      imgSrc = IMAGES.shukkin;
+      badgeText = "待機中";
+      badgeClass = "status-badge";
+      cTitle = "出勤前";
+      cText = "おはよう！今日も自分のペースでいこう。開始ボタンで勤務スタートだよ。";
     }
 
     el.heroMascotImg.src = imgSrc;
@@ -1555,6 +1733,58 @@
       .replace(/"/g, "\x26quot;");
   }
 
+  function finalizeSession(startMs, endMs, workstyle, category, linkDate, memo) {
+    const startDt = new Date(startMs);
+    const endDt = new Date(endMs);
+    const dateKey = toDateKey(startDt);
+    const breakMin = calcLunchOverlapMinutes(startMs, endMs);
+
+    records.push({
+      id: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+      date: dateKey,
+      startMs,
+      endMs,
+      startTime: toTimeStr(startDt),
+      endTime: toTimeStr(endDt),
+      breakMinutes: breakMin,
+      workstyle: workstyle || "office",
+      category: category || "normal",
+      linkDate: linkDate || "",
+      memo: memo || "",
+      isTest: false
+    });
+
+    lastEndedInfo = {
+      dateKey: toDateKey(endDt),
+      endMs,
+      workstyle: workstyle || "office",
+      category: category || "normal"
+    };
+
+    activeSession = null;
+    saveState();
+    renderControls();
+    renderMonthAndRecords();
+    updateHeroAndStatus();
+  }
+
+  function openRetroModal() {
+    const now = new Date();
+    el.retroMode.value = activeSession ? "end" : "start";
+    el.retroDate.value = activeSession ? toDateKey(new Date(activeSession.startMs)) : toDateKey(now);
+    el.retroTime.value = toTimeStr(now);
+    el.retroWorkstyle.value = activeSession ? (activeSession.workstyle || "office") : selectedWorkstyle;
+    el.retroCategory.value = (activeSession && activeSession.category !== "sub_off")
+      ? activeSession.category
+      : (selectedCategory === "sub_off" ? "normal" : selectedCategory);
+    el.retroMemo.value = "";
+    el.retroModalBackdrop.classList.add("open");
+  }
+
+  function closeRetroModal() {
+    el.retroModalBackdrop.classList.remove("open");
+  }
+
   function openEditModal(id) {
     const r = records.find(x => x.id === id);
     if (!r) return;
@@ -1636,30 +1866,63 @@
   el.endBtn.addEventListener("click", () => {
     if (!activeSession) return;
     const now = new Date();
-    const startDt = new Date(activeSession.startMs);
-    const dateKey = toDateKey(startDt);
-    const breakMin = calcLunchOverlapMinutes(activeSession.startMs, now.getTime());
-
-    records.push({
-      id: "rec_" + Date.now(),
-      date: dateKey,
-      startMs: activeSession.startMs,
-      endMs: now.getTime(),
-      startTime: toTimeStr(startDt),
-      endTime: toTimeStr(now),
-      breakMinutes: breakMin,
-      workstyle: activeSession.workstyle || "office",
-      category: activeSession.category || "normal",
-      linkDate: activeSession.linkDate || "",
-      memo: "",
-      isTest: false
-    });
-
-    activeSession = null;
+    finalizeSession(
+      activeSession.startMs,
+      now.getTime(),
+      activeSession.workstyle || "office",
+      activeSession.category || "normal",
+      activeSession.linkDate || "",
+      ""
+    );
     el.linkDateInput.value = "";
     saveState();
-    renderControls();
-    renderMonthAndRecords();
+  });
+
+  el.openRetroBtn.addEventListener("click", openRetroModal);
+  el.cancelRetroBtn.addEventListener("click", closeRetroModal);
+
+  el.saveRetroBtn.addEventListener("click", () => {
+    const mode = el.retroMode.value;
+    const targetMs = parseDateTimeToMs(el.retroDate.value, el.retroTime.value);
+    if (!targetMs) {
+      alert("日付と時刻を正しく入力してください。");
+      return;
+    }
+
+    const ws = el.retroWorkstyle.value;
+    const cat = el.retroCategory.value;
+    const memo = el.retroMemo.value.trim();
+
+    if (mode === "start") {
+      activeSession = {
+        id: "sess_retro_" + Date.now(),
+        startMs: targetMs,
+        workstyle: ws,
+        category: cat,
+        linkDate: el.linkDateInput.value || "",
+        memo
+      };
+      selectedWorkstyle = ws;
+      selectedCategory = cat;
+      saveState();
+      closeRetroModal();
+      renderControls();
+      showTestFeedback(`さかのぼり開始（${el.retroDate.value} ${el.retroTime.value}）を反映しました。`);
+    } else {
+      const startMs = activeSession
+        ? activeSession.startMs
+        : parseDateTimeToMs(el.retroDate.value, "08:30");
+      if (!startMs || targetMs <= startMs) {
+        alert("終了時刻は開始時刻より後に設定してください。");
+        return;
+      }
+      const linkDate = activeSession ? (activeSession.linkDate || "") : "";
+      const baseMemo = activeSession && activeSession.memo ? activeSession.memo : "";
+      const combinedMemo = [baseMemo, memo].filter(Boolean).join(" / ");
+      finalizeSession(startMs, targetMs, ws, cat, linkDate, combinedMemo);
+      closeRetroModal();
+      showTestFeedback(`さかのぼり終了（${el.retroDate.value} ${el.retroTime.value}）で集計・反映しました。`);
+    }
   });
 
   el.registerSubOffBtn.addEventListener("click", () => {
@@ -1809,6 +2072,7 @@
     if (!confirm("保存されているすべての勤務記録と予定休日を削除しますか？")) return;
     records = [];
     activeSession = null;
+    lastEndedInfo = null;
     scheduledOffDays = [];
     saveState();
     renderControls();

@@ -894,7 +894,7 @@
   <!-- ヘッダー -->
   <header class="app-header">
     <div class="header-left">
-      <img src="./images/shirokuma_syukkin.jpeg" alt="しろくまアイコン" class="header-icon">
+      <img src="./images/shirokuma_syukkin.jpeg" alt="しろくまアイコン" class="header-icon" data-fallback="./images/shirokuma_syukkin.jpeg">
       <div class="header-title-wrap">
         <h1 class="app-title">しろくまアプリ</h1>
         <p class="app-subtitle">勤務時間記録</p>
@@ -918,7 +918,7 @@
     <div class="card">
       <div class="hero-area">
         <div class="hero-img-wrap">
-          <img id="heroMascotImg" src="./images/shirokuma_syukkin.jpeg" alt="しろくまくん" class="hero-img">
+          <img id="heroMascotImg" src="./images/shirokuma_syukkin.jpeg" alt="しろくまくん" class="hero-img" data-fallback="./images/shirokuma_syukkin.jpeg">
         </div>
         <div class="hero-comment-row">
           <div>
@@ -979,7 +979,7 @@
 
       <div class="retro-trigger-row">
         <button type="button" id="openRetroBtn" class="retro-btn">
-          <img src="./images/shirokuma_tokei.jpeg" alt="時計しろくま" class="retro-btn-icon">
+          <img src="./images/shirokuma_tokei.jpeg" alt="時計しろくま" class="retro-btn-icon" data-fallback="./images/shirokuma_syukkin.jpeg">
           <span>さかのぼり打刻（押し忘れ救済）</span>
         </button>
       </div>
@@ -1109,7 +1109,7 @@
   <div class="modal">
     <h3 id="retroModalTitle">さかのぼり打刻（押し忘れ救済）</h3>
     <div class="modal-header-mascot">
-      <img src="./images/shirokuma_tokei.jpeg" alt="時計しろくま" class="modal-mascot-img">
+      <img src="./images/shirokuma_tokei.jpeg" alt="時計しろくま" class="modal-mascot-img" data-fallback="./images/shirokuma_syukkin.jpeg">
       <div class="modal-mascot-sub">
         押し忘れた時刻を指定して「開始」または「終了」を反映します。昼休み自動控除・集計・イラスト分岐も同じルールで再計算されます。
       </div>
@@ -1251,16 +1251,15 @@
   let activeSession = loadJson(STORAGE_KEYS.ACTIVE, null);
   let scheduledOffDays = loadJson(STORAGE_KEYS.SCHED_OFF, []);
 
-  let selectedWorkstyle = "office"; // office | telework
-  let selectedCategory = "normal";  // normal | sub_work | sub_off
-  let lastEndedInfo = null;         // { dateKey, endMs, workstyle, category }
+  let selectedWorkstyle = "office";
+  let selectedCategory = "normal";
+  let lastEndedInfo = null;
 
   const nowInit = new Date();
   let viewYear = nowInit.getFullYear();
-  let viewMonth = nowInit.getMonth(); // 0-11
+  let viewMonth = nowInit.getMonth();
   let feedbackTimer = null;
 
-  // 要素参照
   const el = {
     statusBadge: document.getElementById("statusBadge"),
     statusBadgeText: document.getElementById("statusBadgeText"),
@@ -1313,6 +1312,26 @@
     cancelEditBtn: document.getElementById("cancelEditBtn"),
     saveEditBtn: document.getElementById("saveEditBtn")
   };
+
+  function attachImageFallback() {
+    document.querySelectorAll("img[data-fallback]").forEach(img => {
+      img.addEventListener("error", () => {
+        const fallback = img.dataset.fallback || IMAGES.shukkin;
+        if (img.dataset.fallbackApplied === "1") return;
+        img.dataset.fallbackApplied = "1";
+        img.src = fallback;
+      });
+    });
+  }
+
+  function setSafeImageSrc(imgEl, nextSrc, fallbackSrc = IMAGES.shukkin) {
+    if (!imgEl) return;
+    if (imgEl.getAttribute("src") !== nextSrc) {
+      imgEl.dataset.fallbackApplied = "0";
+      imgEl.dataset.fallback = fallbackSrc;
+      imgEl.src = nextSrc;
+    }
+  }
 
   function loadJson(key, fallback) {
     try {
@@ -1384,7 +1403,6 @@
     }, 4500);
   }
 
-  // 12:00〜13:00 の重複分を自動計算（分）
   function calcLunchOverlapMinutes(startMs, endMs) {
     if (endMs <= startMs) return 0;
     const startDate = new Date(startMs);
@@ -1394,7 +1412,6 @@
     return overlap > 0 ? Math.round(overlap / 60000) : 0;
   }
 
-  // 定時内・残業時間の計算（平日 8:30〜17:15、最大7時間45分=465分）
   function calcWorkBreakdown(rec) {
     if (rec.category === "sub_off" || !rec.startMs || !rec.endMs) {
       return { totalMin: 0, regularMin: 0, overtimeMin: 0 };
@@ -1406,7 +1423,7 @@
     if (isWeekendOrHoliday(rec.date) || rec.category === "sub_work") {
       return { totalMin, regularMin: 0, overtimeMin: totalMin };
     }
-    const regularCap = 465; // 8:30〜17:15（昼休憩60分除く）= 7時間45分
+    const regularCap = 465;
     const regularMin = Math.min(totalMin, regularCap);
     const overtimeMin = Math.max(0, totalMin - regularCap);
     return { totalMin, regularMin, overtimeMin };
@@ -1425,7 +1442,6 @@
     return minsOfDay >= ZANGYO_THRESHOLD_MINUTES;
   }
 
-  // しろくまくんイラスト・ステータス自動判定
   // 優先順位：予定休日・振替休日 ＞ 終了済み（退勤／テレワーク終了） ＞ 勤務中 ＞ 未開始
   function updateHeroAndStatus() {
     const now = new Date();
@@ -1440,16 +1456,13 @@
     let cTitle = "出勤前";
     let cText = "今日も自分のペースでいこう。開始ボタンで勤務スタートだよ。";
 
-    // 1. 予定休日・振替休日（終日最優先）
     if (subOffToday || schedOff || selectedCategory === "sub_off") {
       imgSrc = IMAGES.oyasuminohi;
       badgeText = subOffToday ? "振替休日" : schedOff ? "予定休日" : "振替休日";
       badgeClass = "status-badge off";
       cTitle = "完全オフの日";
       cText = "今日はお休み！ベース弾いたりダーツしたり、ゆっくり楽しんでね。";
-    }
-    // 2. 終了済み（退勤／テレワーク終了）
-    else if (!activeSession && lastEndedInfo && lastEndedInfo.dateKey === todayKey) {
+    } else if (!activeSession && lastEndedInfo && lastEndedInfo.dateKey === todayKey) {
       const endDt = new Date(lastEndedInfo.endMs);
       const endMins = endDt.getHours() * 60 + endDt.getMinutes();
       if (lastEndedInfo.workstyle === "telework") {
@@ -1471,9 +1484,7 @@
         cTitle = "退勤おつかれさま！";
         cText = "今日も一日おつかれさま。帰り道も気をつけてね。";
       }
-    }
-    // 3. 勤務中
-    else if (activeSession) {
+    } else if (activeSession) {
       const activeWorkstyle = activeSession.workstyle || "office";
       const activeCat = activeSession.category || "normal";
       const isHolWork = isWeekendOrHoliday(toDateKey(new Date(activeSession.startMs))) || activeCat === "sub_work";
@@ -1504,9 +1515,7 @@
         cTitle = "勤務中";
         cText = "順調に進んでるよ。12:00〜13:00の休憩は自動で引くからね。";
       }
-    }
-    // 4. 未開始
-    else if (weekendOrHol) {
+    } else if (weekendOrHol) {
       imgSrc = IMAGES.oyasuminohi;
       badgeText = "お休み";
       badgeClass = "status-badge off";
@@ -1520,7 +1529,7 @@
       cText = "おはよう！今日も自分のペースでいこう。開始ボタンで勤務スタートだよ。";
     }
 
-    el.heroMascotImg.src = imgSrc;
+    setSafeImageSrc(el.heroMascotImg, imgSrc, IMAGES.shukkin);
     el.statusBadge.className = badgeClass;
     el.statusBadgeText.textContent = badgeText;
     el.commentTitle.textContent = cTitle;
@@ -1725,6 +1734,7 @@
     });
   }
 
+  // 方式A（16進エスケープ維持）
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "\x26amp;")
@@ -1801,7 +1811,6 @@
     el.editModalBackdrop.classList.remove("open");
   }
 
-  // 表示月内のカレンダーから平日・休日を抽出
   function pickMonthDates(year, month) {
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const weekdays = [];
@@ -1817,7 +1826,6 @@
     return { weekdays, holidays };
   }
 
-  // イベント登録
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -1993,7 +2001,6 @@
     updateHeroAndStatus();
   });
 
-  // テスト用データ（表示月の平日・土日祝に合わせて自動配置）
   el.seedTestBtn.addEventListener("click", () => {
     const y = viewYear;
     const m = viewMonth;
@@ -2082,6 +2089,7 @@
   });
 
   // 初期化
+  attachImageFallback();
   renderControls();
   renderScheduledOffList();
   renderMonthAndRecords();
